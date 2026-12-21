@@ -1,11 +1,11 @@
 // SigLIP 2: one half looks at the photo, the other reads words.
-import { $, button, press, stop, nav, card } from './stage.js?v=17';
+import { $, button, press, stop, nav, card } from './stage.js?v=18';
 import { wake } from './rest.js?v=1';
-import { createNetwork } from './network.js?v=16';
+import { createNetwork } from './network.js?v=20';
 import { createText } from './gemma.js?v=1';
-import { createNets } from './nets.js?v=6';
-import { createPhoto, belongs, flat, clamp, SHOW, HINT } from './photo.js?v=2';
-import { createTabs, keys } from './tabs.js?v=5';
+import { createNets } from './nets.js?v=15';
+import { createPhoto, belongs, flat, clamp, SHOW, HINT } from './photo.js?v=3';
+import { createTabs, keys } from './tabs.js?v=6';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let nets, text, plain, shelf, vec; try { const got = [0, 0], show = (i) => (v) => { got[i] = v; $('#bar').style.setProperty('--p', `${(got[0] + got[1]) / 2 * 100}%`); }, file = (f, as) => fetch('assets/sig/' + f).then((r) => { if (!r.ok) throw new Error(f); return r[as](); });
   nets = [await createNetwork(device, format, show(0), 'eyes', 'assets/sig/'), await createNetwork(device, format, show(1), 'words', 'assets/sig/words/')]; text = await createText(); plain = new Float32Array(await file('plain.bin', 'arrayBuffer')); shelf = await file('shelf.json', 'json'); vec = nets[0].E.floats(await file('shelf_siglip.bin', 'arrayBuffer')); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
@@ -13,7 +13,7 @@ const [eyes, wordy] = nets, W = 768, dot = (a, b, i = 0, j = 0) => { let q = 0; 
 
 let P, face = null, stamp = 0, rgba = null; const eye = flat(224, { willReadFrequently: true }), page = flat(SHOW), pct = (v) => (v < .01 ? 'under 1 %' : `${Math.round(v * 100)} %`);
 const paint = () => { if (P?.source) P.paint(); const t = wordy.hover || wordy.pin ? wordy.probe : null; [...$('#tokens').children].forEach((e, i) => { e.style.background = t ? `rgba(255,170,60,${(clamp(t[i]) * .75).toFixed(2)})` : ''; e.classList.toggle('now', wordy.patch === i); }); };
-const say = () => { $('#hint').textContent = N.hint() ?? P.hint() ?? (P.patch >= 0 ? 'Bright: what SigLIP 2 thinks belongs with this patch. Gold: the neurons it fires. Blue: where it looks.' : found && typed ? (found.top > .045 ? `SigLIP 2 finds “${typed}” here.${found.whole >= .01 ? ` As a caption for the whole photo it fits ${pct(found.whole)}.` : ''}` : `SigLIP 2 does not see “${typed}” clearly in this photo.`) : HINT); };
+const say = () => { $('#hint').textContent = N.hint() ?? P.hint() ?? (P.patch >= 0 ? 'Bright: what SigLIP 2 thinks belongs with this patch.' : found && typed ? (found.top > .045 ? `SigLIP 2 finds “${typed}” here.${found.whole >= .01 ? ` As a caption for the whole photo it fits ${pct(found.whole)}.` : ''}` : `SigLIP 2 does not see “${typed}” clearly in this photo.`) : HINT); };
 const N = createNets(device, format, nets, { info: [['Eyes', 'look at the photo'], ['Words', 'read what you type']], words: [wordy], mid: [9, 8, 10.5], far: [0, 25, 32], paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 12 heads looks', '3 072 per block, brighter when they fire more than usual'] }), { s } = N;
 P = createPhoto({ say, onSource(k) { tries(k); tabs.moved(); }, onPatch(i) { eyes.patch = i; eyes.peek = i >= 0 && i !== P.kept; eyes.send(); }, veil: () => N.veil(P.patch, face?.like(P.patch)) ?? (P.patch < 0 && !eyes.hover && !eyes.pin ? found?.map : null),
   onShoot() { eye.drawImage(P.big.canvas, 0, 0, 224, 224); rgba = eye.getImageData(0, 0, 224, 224).data; stamp++; if (!P.live) face = found = null; } });

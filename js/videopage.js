@@ -1,18 +1,18 @@
 // V-JEPA 2: one part watches a clip of 16 pictures (8 moments), one guesses what was hidden, one names the action. The picture follows the clip as it plays.
-import { $, button, press, choice, stop, nav, card } from './stage.js?v=17';
+import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
 import { wake, still } from './rest.js?v=1';
 import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=3';
-import { createNetwork } from './network.js?v=16';
-import { createNets } from './nets.js?v=6';
-import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=2';
-import { createTabs, keys } from './tabs.js?v=5';
+import { createNetwork } from './network.js?v=20';
+import { createNets } from './nets.js?v=15';
+import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=3';
+import { createTabs, keys } from './tabs.js?v=6';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.3e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 const INFO = [['watch', 'Watcher', 'sees the whole clip at once'], ['guess', 'Guesser', 'fills in what is hidden'], ['decide', 'Decider', 'names the action']]; let nets, V, mean;
 try { V = await createVideo(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); mean = new Float32Array(await (await fetch('assets/vid/mean.bin')).arrayBuffer()); nets = []; for (const [k] of INFO) nets.push(await createNetwork(device, format, null, k, 'assets/vid/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [watch, guess, decide] = nets, D = 1024;
 
 // ------------------------------------------------------------ the scene
-let hidden = new Uint8Array(N); const anyHidden = () => hidden.includes(1), M = createNets(device, format, nets, { info: INFO.map(([, a, b]) => [a, b]), sees: nets, shown: (n) => n !== guess || anyHidden(), far: [0, 33, 37, 39], paint: () => ready && paint(), say: () => ready && say(), onPatch: (i) => (i < 0 ? choose(kept) : choose(moment() * CELLS + i)), onKeep: () => choose(patch, kept === patch ? -1 : patch), parts: ['where each head looks, at this moment', '4 096 per block, 1 536 in the guesser'] }), { s, netEls, picked, pin } = M; let ready = false;
+let hidden = new Uint8Array(N); const anyHidden = () => hidden.includes(1), M = createNets(device, format, nets, { info: INFO.map(([, a, b]) => [a, b]), sees: nets, shown: (n) => n !== guess || anyHidden(), far: [0, 33, 37, 39], paint: () => ready && paint(), say: () => ready && say(), onPatch: (i) => (i < 0 ? choose(kept) : choose(moment() * CELLS + i)), onKeep: () => choose(patch, kept === patch ? -1 : patch), blind: (n) => n === watch && !!hidden[patch], parts: ['where each head looks, at this moment', '4 096 per block, 1 536 in the guesser'] }), { s, netEls, picked, pin } = M; let ready = false;
 
 // ------------------------------------------------------------ the clip: 16 pictures
 const Q = 640, flat = (n, o) => { const c = new OffscreenCanvas(n, n).getContext('2d', o); c.imageSmoothingQuality = 'high'; return c; }, pics = Array.from({ length: FRAMES }, () => flat(Q)), eye = flat(SIZE, { willReadFrequently: true }), big = flat(1024), g0 = $('#v0').getContext('2d'), g1 = $('#v1').getContext('2d'), video = document.createElement('video'); video.muted = video.playsInline = true;
@@ -57,7 +57,7 @@ async function settled(n) { const key = stamp;
 // ------------------------------------------------------------ text
 function acts() { $('#from').firstChild.data = anyHidden() ? 'From what it saw, it thinks this is' : 'It thinks this is'; $('#from small').hidden = anyHidden(); $('#acts').replaceChildren(...(deed ?? []).map(([t, p]) => { const l = document.createElement('li'), a = document.createElement('span'), e = document.createElement('em'); a.textContent = t; e.textContent = `${Math.round(p * 100)} %`; l.style.setProperty('--p', `${p * 100}%`); l.append(a, e); return l; })); }
 const HINT = 'Point at the clip to see what belongs together. Click to follow a patch, or hide a part and let it guess.';
-function say() { $('#hint').textContent = fault ? fault : M.hint() ?? (patch >= 0 && hidden[patch] ? 'Hidden from the watcher. The guesser shows where it looks to fill in this patch.' : patch >= 0 ? (kept >= 0 ? `Following this patch from moment ${(kept >> 8) + 1}. Bright: what V-JEPA 2 thinks belongs with it.` : 'Bright: what V-JEPA 2 thinks belongs with this patch. Gold: the neurons it fires. Blue: where it looks.') : live ? 'Do something with your hands, such as picking up a cup. Press Record when you are ready.' : !F ? 'Watching the clip.' : anyHidden() && !near ? 'Guessing what was hidden.' : mode === 'draw' ? 'Draw on the clip to cover a part of it.' : anyHidden() ? 'It never saw the dark part. Its guess is painted with the visible patches most like it.' : HINT); }
+function say() { $('#hint').textContent = fault ? fault : M.hint() ?? (patch >= 0 && hidden[patch] ? 'Hidden from the watcher. The guesser shows where it looks to fill in this patch.' : patch >= 0 ? (kept >= 0 ? `Following this patch from moment ${(kept >> 8) + 1}. Bright: what V-JEPA 2 thinks belongs with it.` : 'Bright: what V-JEPA 2 thinks belongs with this patch.') : live ? 'Do something with your hands, such as picking up a cup. Press Record when you are ready.' : !F ? 'Watching the clip.' : anyHidden() && !near ? 'Guessing what was hidden.' : mode === 'draw' ? 'Draw on the clip to cover a part of it.' : anyHidden() ? 'It never saw the dark part. Its guess is painted with the visible patches most like it.' : HINT); }
 const tabs = createTabs(s, device, format, { name: 'V-JEPA 2', dir: (k) => `group/vjepa/${k}`, shelf: () => 'vjepa', photo: () => source, pick: (k) => use(k),
   about: { network: 'V-JEPA 2 learned from videos. It watches a whole clip at once, guesses the part you hide, and names the action. It runs live on your GPU.', groups: 'Each dot is one patch of the photo. Patches V-JEPA 2’s watcher sees as alike sit together and share a colour.', shelf: '64 products, placed by what V-JEPA 2 finds alike. It learned from things that move, so still products are hard for it.' } });
 keys(tabs, s, { arrow: M.arrow, escape() { picked() ? pin(null) : kept >= 0 ? choose(-1, -1) : M.escape(); }, space: () => $('#play').click() });

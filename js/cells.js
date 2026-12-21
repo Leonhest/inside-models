@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { resting, still } from './rest.js?v=1';
 import { createRig } from './rig.js?v=6';
 import { createAutomaton, G, CH, HID, SP, SHEETS } from './nca.js?v=3';
-import { $, button, press, count, fatal, stop, nav, card as graphics } from './stage.js?v=17';
+import { $, button, press, count, fatal, stop, nav, card as graphics } from './stage.js?v=18';
 nav(); const device = await graphics();
 const canvas = $('#gl'), ctx = canvas.getContext('webgpu'), format = navigator.gpu.getPreferredCanvasFormat(); ctx.configure({ device, format, alphaMode: 'opaque' });
 const nca = await createAutomaton(device, format);

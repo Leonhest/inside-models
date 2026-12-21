@@ -52,7 +52,7 @@ Rules: pointing at a dot shows at once in the photo where it fires or looks. A c
 
 ## Switching parts off
 
-DINOv3 and SigLIP 2 (`js/cuts.js`, engine part in `js/engine.js`): switch off a neuron, a head, a block or a random share of the neurons, and the model runs without them. A neuron or head that is off says 0; a block that is off passes on what it got. The untouched model runs on the same photo, so every dot can show what changed. The bars show how alike the patches are to the untouched model after each block (cosine, after the model's last norm). With the camera on there is no comparison. Checked against PyTorch with a block, eight heads and 30 % of the neurons off: 0.1 % apart, the same as with nothing off.
+DINOv3 and SigLIP 2 (`js/cuts.js`, engine part in `js/engine.js`): switch off a neuron, a head, a block's attention or neuron layer, both, or a random share of the neurons, and the model runs without them. A neuron or head that is off says 0; a layer that is off has all its heads or neurons at 0, and a block both. The constant that a layer adds to every patch (its bias) stays. The untouched model runs on the same photo, so every dot can show what changed. The bars show how alike the patches are to the untouched model after each block (cosine, after the model's last norm). With the camera on there is no comparison. Checked against PyTorch with a block, an attention layer, a neuron layer, eight heads and 30 % of the neurons off: 0.1 % apart, the same as with nothing off.
 
 ## Growing cells and Flow matching
 

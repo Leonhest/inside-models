@@ -1,16 +1,17 @@
 // AlexNet, 2012: five blocks of small filters, then three where every neuron sees the whole photo. The last one names what it sees.
-import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=17';
+import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=18';
+import { cross } from './switch.js?v=3';
 import { wake } from './rest.js?v=1';
-import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=2';
-import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=2';
-import { createTabs, keys } from './tabs.js?v=5';
+import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=3';
+import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=3';
+import { createTabs, keys } from './tabs.js?v=6';
 nav(); const device = await card((a) => ({ requiredLimits: { maxStorageBufferBindingSize: Math.min(a.limits.maxStorageBufferBindingSize, 2 ** 28), maxBufferSize: Math.min(a.limits.maxBufferSize, 2 ** 28), maxComputeWorkgroupsPerDimension: 65535 } })), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createAlexnet(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const solo = new Set(), G = 13;
 const poses = (s) => { const k = s.wide(); if (solo.size === 1) { const i = [...solo][0], z = Math.max(BLOCKS[i].size, BLOCKS[i].size * BLOCKS[i].rows / BLOCKS[i].cols) / 4.6 * (i ? 1 : 1.3), p = { x: BLOCKS[i].x, y: -.75 * z, z: i ? 0 : -1.5 }; return { angle: { ...p, yaw: Math.PI / 2 - .1, pitch: .05, dist: 13.2 * k * z }, front: { ...p, yaw: Math.PI / 2, pitch: 0, dist: 13.2 * k * z }, side: { ...p, yaw: 0, pitch: 0, dist: 13.2 * k }, top: { ...p, yaw: 0, pitch: 1.5, dist: 13.2 * k } }; }
   return { angle: { x: 8.5, y: -.6, z: 0, yaw: .72, pitch: .17, dist: 23.5 * k }, front: { x: 6, y: -.5, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 19 * k }, side: { x: 9.5, y: -.8, z: 0, yaw: 0, pitch: 0, dist: 26 * k }, top: { x: 9.5, y: 0, z: 1, yaw: 0, pitch: 1.5, dist: 26 * k } }; };
 const near = (b) => BLOCKS[b].size / BLOCKS[b].cols * 1.9; let onPic = false, P; const place = (h) => { const b = BLOCKS[h.b]; return { x: net.shown[h.b].x, y: (.5 - ((h.ch / b.cols | 0) + .5) / b.rows) * b.size * b.rows / b.cols, z: ((h.ch % b.cols + .5) / b.cols - .5) * b.size }; };
-const s = stage(device, format, { poses, hover(m) { if (m) return; look(null); if (onPic) { onPic = false; P.point(-1); } }, click() { if (onPic) P.keep(P.patch); else pin(net.alone ? null : net.hover); }, focus() { const h = net.pin ?? net.hover; h ? s.rig.go({ ...place(h), dist: 1.6 * near(h.b) + .4 }) : s.home(); } });
+const s = stage(device, format, { poses, hover(m) { if (m) return; look(null); if (onPic) { onPic = false; P.point(-1); } }, click() { if (onPic) P.keep(P.patch); else pin(net.hover); }, focus() { const h = net.pin ?? net.hover; h ? s.rig.go({ ...place(h), dist: 1.6 * near(h.b) + .4 }) : s.home(); } });
 function aim([px, py]) { let best = null, near = 1e9; net.shown.forEach((b, i) => { if (b.a < .5) return; const q = s.meet(px, py, b.x); if (!q) return; const { size, cols, rows, ch } = BLOCKS[i], u = (q[0] / size + .5) * cols, v = (.5 - q[1] / (size * rows / cols)) * rows; if (u < 0 || v < 0 || u >= cols || v >= rows) return; const c = (v | 0) * cols + (u | 0), d = Math.abs(b.x - s.rig.cam.position.x); if (c < ch && d < near) { near = d; best = { b: i, ch: c }; } });
   const x = net.filters.x, q = net.filters.a > .5 && s.meet(px, py, x); if (q) { const u = ((q[0] - net.filters.z) / FILTERS.size + .5) * 8, v = (.5 - q[1] / FILTERS.size) * 8, d = Math.abs(x - s.rig.cam.position.x); if (u >= 0 && v >= 0 && u < 8 && v < 8 && d < near) best = { b: 0, ch: (v | 0) * 8 + (u | 0) }; } return best; }
 
@@ -27,9 +28,9 @@ function guesses() { const top = [...scores.keys()].sort((a, b) => scores[b] - s
 // ------------------------------------------------------------ one feature: where in the photo it fires
 const title = (h) => (h.b === LAST ? `Block 8, “${net.names[h.ch]}”` : `Block ${h.b + 1}, ${h.b < 5 ? 'feature' : 'neuron'} ${count(h.ch + 1)}`); let asked = 0; async function feature() { const h = what(), id = ++asked; if (h) { const m = await net.map(h.b, h.ch); if (id !== asked) return; const top = Math.max(...m); heat = h.b < 5 ? m.map((v) => clamp(v)) : m.map((v) => (top > 0 ? clamp(v / top) : 0)); } else heat = null; P.paint(); say(); wake(); }
 function look(h) { const a = net.hover; if (a?.b === h?.b && a?.ch === h?.ch) return; net.hover = h; s.canvas.classList.toggle('hit', !!h || onPic); feature(); }
-function pin(h) { net.pin = h && !(net.pin?.b === h.b && net.pin?.ch === h.ch) ? h : null; net.alone = false; net.wire(null); panel(); feature(); }
-function panel() { const h = net.pin; $('#pick').hidden = !h; if (!h) return; $('#pick b').textContent = title(h); $('#pick p').textContent = net.wired ? `White: the ones before that push it hardest.${h.b < LAST ? ' Gold: the ones after that it pushes hardest.' : ''}` : h.b === LAST ? 'One of the 1 000 names it knows. Change the photo to see what else pushes it up.' : `One of ${count(BLOCKS[h.b].ch)} ${h.b < 5 ? 'features' : 'neurons'} in this block. Change the photo to see what else makes it fire.`; press(tAlone, net.alone); press(tWire, net.wired); const f = $('#filter'), g = f.getContext('2d'), C = FILTERS.cell; f.hidden = h.b > 0; if (!h.b) { g.imageSmoothingEnabled = false; g.drawImage(net.atlas, (h.ch & 7) * C + 1, (h.ch >> 3) * C + 1, 11, 11, 0, 0, 88, 88); } press(tBlock, solo.size === 1 && solo.has(h.b)); }
-const tAlone = button('Only this', $('#tools'), () => { net.alone = !net.alone; net.wire(null); panel(); wake(); }), tWire = button('Connections', $('#tools'), () => { net.alone = false; if (solo.size && !net.wired) only(-1); net.wire(net.wired ? null : net.pin); panel(); wake(); }), tBlock = button('Only its block', $('#tools'), () => only(net.pin.b)); button('Fly to', $('#tools'), () => s.rig.go({ ...place(net.pin), dist: 2 * near(net.pin.b) + .3 })); button('Clear', $('#tools'), () => pin(null));
+function pin(h) { net.pin = h && !(net.pin?.b === h.b && net.pin?.ch === h.ch) ? h : null; net.wire(null); panel(); feature(); }
+function panel() { const h = net.pin; $('#pick').hidden = !h; if (!h) return; $('#pick b').textContent = title(h); $('#pick p').textContent = net.wired ? `White: the ones before that push it hardest.${h.b < LAST ? ' Gold: the ones after that it pushes hardest.' : ''}` : ''; press(tWire, net.wired); const f = $('#filter'), g = f.getContext('2d'), C = FILTERS.cell; f.hidden = h.b > 0; if (!h.b) { g.imageSmoothingEnabled = false; g.drawImage(net.atlas, (h.ch & 7) * C + 1, (h.ch >> 3) * C + 1, 11, 11, 0, 0, 88, 88); } }
+const tWire = button('Connections', $('#tools'), () => { if (solo.size && !net.wired) only(-1); net.wire(net.wired ? null : net.pin); panel(); wake(); }); cross($('#pick'), () => pin(null));
 
 // ------------------------------------------------------------ controls
 const blockEls = []; function only(i, add) { const was = solo.size === 1; if (i < 0) solo.clear(); else if (add) { solo.has(i) ? solo.delete(i) : solo.add(i); } else if (solo.size === 1 && solo.has(i)) solo.clear(); else { solo.clear(); solo.add(i); } blockEls.forEach((b, k) => press(b, k ? solo.has(k - 1) : !solo.size)); s.home(); panel(); wake(); }
@@ -45,6 +46,6 @@ if (new URLSearchParams(location.search).has('test')) { window.worst = await net
 document.body.classList.remove('loading'); await P.use(tabs.first.photo ?? 'moon'); tabs.to(tabs.first.view);
 s.run((dt, pass, m) => { if (P.live && !busy) P.shoot(); think();
   const e = 1 - Math.exp(-dt * 7); net.shown.forEach((b, i) => { b.a += ((!solo.size || solo.has(i) ? 1 : 0) - b.a) * e; }); for (const q of [net.photo, net.filters]) q.a += ((!solo.size || (q === net.filters && solo.has(0)) ? 1 : 0) - q.a) * e; { const f = net.filters, one = solo.size === 1 && solo.has(0); f.x += ((one ? BLOCKS[0].x : FILTERS.x) - f.x) * e; f.z += ((one ? -3.1 : 0) - f.z) * e; } net.ease(1 - Math.exp(-dt * 8));
-  if (s.mouse && !s.rig.busy() && s.moved()) { const i = picture(); if (i >= 0) { look(null); onPic = true; s.canvas.classList.add('hit'); P.point(i); } else { if (onPic) { onPic = false; P.point(-1); } look(net.alone ? null : aim(s.mouse)); } }
+  if (s.mouse && !s.rig.busy() && s.moved()) { const i = picture(); if (i >= 0) { look(null); onPic = true; s.canvas.classList.add('hit'); P.point(i); } else { if (onPic) { onPic = false; P.point(-1); } look(aim(s.mouse)); } }
   const p = pass(); if (tabs.view === 'network') net.draw(p, m, s.rig.cam.position.x); p.end();
 }, () => P.live || busy || dirty);

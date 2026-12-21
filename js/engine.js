@@ -73,7 +73,7 @@ const ATTN = (K) => HEAD + `
   for (var i = 0u; i < 16; i++) { a[t * 192 + h * 16 + i] = vec4<f16>(r[i]); }
 }`;
 
-// switching parts off: what a head or a neuron says is multiplied by 0, a whole block adds nothing
+// switching parts off: what a head or a neuron says is multiplied by 0. The constant that each layer adds to every token (its bias) stays, so a layer that is off is the same as all its heads or neurons off
 const MUTE = () => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> y: array<vec4<f16>>; override C: u32;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x < C) { y[g.y * C + g.x] *= k[g.x]; } }`;
 const HUSH = (K) => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> p: array<f32>;
@@ -121,7 +121,7 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
     ...(K.rope ? [[P.rope, bind(P.rope, { 0: qkv, 1: cs }), 1, 196]] : []), [P.attn, bind(P.attn, { 0: qkv, 1: a, 2: prob }), 1, T], [...L(P.o, w, a, o), W / 32, Math.ceil(rows)],
     norm(P.n2, w, X[l], o, mid, n), [...L(P.up, w, n, act), M / 32, Math.ceil(rows)], [...L(P.down, w, act, o), W / 32, Math.ceil(rows)], norm(P.end, w, mid, o, X[l + 1], n),
   ]);
-  const cut = Array.from({ length: 12 }, () => null); let same = null, muteA, muteC, hush, none;
+  const cut = Array.from({ length: 12 }, () => null); let same = null, muteA, muteC, hush;
   const mask = (n, keep) => { const d = new Uint16Array(n); for (let i = 0; i < n; i++) d[i] = keep(i) ? 0x3c00 : 0; const b = buf(n * 2); device.queue.writeBuffer(b, 0, d); return b; };
   async function drifting() { const old = X.slice(1).map(() => buf(R * W * 4)), out = buf(12 * T * 4); const list = await Promise.all(old.map(async (z, l) => { const p = await pipe(DRIFT, { NW: E.nw, NB: E.nb, AT: l * T }); return [p, bind(p, { 0: embed, 1: X[l + 1], 2: z, 3: out }), T]; })); return { old, out, list }; }
   const finStep = norm(P.fin, embed, X[12], o, dump, fin), embStep = isPic ? [...L(P.emb, embed, px, emb), W / 32, Math.ceil(rows)] : null;
@@ -163,12 +163,12 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
     async meaning() { const f = floats(await this.read(fin)).subarray(63 * W, 64 * W); return unit(times(part('hw', W * W), part('hb', W), f, W, W)); }, floats,
     embedPass(pass) { if (isPic) run(pass, [embStep, joinStep]); },
     blockPass(pass, l, whole) { run(pass, whole ? steps[l] : cut[l]?.list ?? steps[l]); },
-    // what is switched off in block l: { all, heads: Set, cells: a function i => true for the neurons that are off }
+    // what is switched off in block l: { attn: the whole attention layer, mlp: the whole neuron layer, heads: Set, cells: a function i => true for the neurons that are off }
     async cut(l, off) {
-      if (!muteA) { [muteA, muteC, hush, same] = await Promise.all([pipe(MUTE, { C: 192 }), pipe(MUTE, { C: 768 }), pipe(HUSH), drifting()]); none = mask(W, () => false); }
+      if (!muteA) { [muteA, muteC, hush, same] = await Promise.all([pipe(MUTE, { C: 192 }), pipe(MUTE, { C: 768 }), pipe(HUSH), drifting()]); }
       const was = cut[l]; if (!off) cut[l] = null; else {
-        const h = mask(W, (i) => !off.all && !off.heads.has(i >> 6)), c = mask(M, (i) => !off.all && !off.cells(i)), rest = [...steps[l]], at = (p) => rest.findIndex((s) => s[0] === p), put = (p, ...more) => rest.splice(at(p) + 1, 0, ...more), quiet = [muteA, bind(muteA, { 0: none, 1: o }), 3, T];
-        put(P.attn, [muteA, bind(muteA, { 0: h, 1: a }), 3, T], [hush, bind(hush, { 0: h, 1: prob }), Math.ceil(T * T / 64), HEADS]); put(P.up, [muteC, bind(muteC, { 0: c, 1: act }), 12, T]); if (off.all) { put(P.o, quiet); put(P.down, quiet); } cut[l] = { list: rest, h, c }; }
+        const h = mask(W, (i) => !off.attn && !off.heads.has(i >> 6)), c = mask(M, (i) => !off.mlp && !off.cells(i)), rest = [...steps[l]], at = (p) => rest.findIndex((s) => s[0] === p), put = (p, ...more) => rest.splice(at(p) + 1, 0, ...more);
+        put(P.attn, [muteA, bind(muteA, { 0: h, 1: a }), 3, T], [hush, bind(hush, { 0: h, 1: prob }), Math.ceil(T * T / 64), HEADS]); put(P.up, [muteC, bind(muteC, { 0: c, 1: act }), 12, T]); cut[l] = { list: rest, h, c }; }
       if (was) { was.h.destroy(); was.c.destroy(); }
     },
     get cuts() { return cut.some(Boolean); },

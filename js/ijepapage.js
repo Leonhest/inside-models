@@ -1,11 +1,11 @@
 // I-JEPA: one part looks at the photo, one guesses what the hidden patches would look like to the first.
-import { $, press, choice, stop, nav, card } from './stage.js?v=17';
+import { $, press, choice, stop, nav, card } from './stage.js?v=18';
 import { wake, still } from './rest.js?v=1';
 import { createIJepa, N as ALL, GRID, SIDE, WIDE } from './ijepa.js?v=1';
-import { createNetwork } from './network.js?v=16';
-import { createNets } from './nets.js?v=6';
-import { createPhoto, flat, clamp, SHOW, HINT } from './photo.js?v=2';
-import { createTabs, keys } from './tabs.js?v=5';
+import { createNetwork } from './network.js?v=20';
+import { createNets } from './nets.js?v=15';
+import { createPhoto, flat, clamp, SHOW, HINT } from './photo.js?v=3';
+import { createTabs, keys } from './tabs.js?v=6';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let V, nets; try { V = await createIJepa(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); nets = []; for (const k of ['eyes', 'guess']) nets.push(await createNetwork(device, format, null, k, 'assets/ijepa/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [eyes, guess] = nets;
@@ -21,8 +21,8 @@ const under = (g) => { if (!anyHidden()) return; dark(g); if (near) { hidden.for
 const over = (g) => { if (!anyHidden()) return; const at = (r, c) => r >= 0 && c >= 0 && r < GRID && c < GRID && hidden[r * GRID + c]; g.strokeStyle = '#f2f1ec'; g.lineWidth = 3; g.setLineDash([14, 10]); g.beginPath(); for (let r = 0; r <= GRID; r++) for (let c = 0; c <= GRID; c++) { if (!!at(r, c) !== !!at(r - 1, c)) { g.moveTo(c * e, r * e); g.lineTo((c + 1) * e, r * e); } if (!!at(r, c) !== !!at(r, c - 1)) { g.moveTo(c * e, r * e); g.lineTo(c * e, (r + 1) * e); } } g.stroke(); g.setLineDash([]); };
 
 // ------------------------------------------------------------ the scene and the photo
-const paint = () => P?.source && P.paint(), say = () => { $('#hint').textContent = N.hint() ?? P.hint() ?? (P.patch >= 0 && hidden[P.patch] ? (near ? 'Bright: the visible patches most like its guess here. Blue: where the guesser looks to fill it in.' : 'Guessing what is here.') : P.patch >= 0 ? 'Bright: what I-JEPA thinks belongs with this patch. Gold: the neurons it fires. Blue: where it looks.' : P.live ? HINT : anyHidden() ? (near ? 'It never saw the part inside the line. Its guess is painted with the visible patches most like it.' : 'Guessing what was hidden.') : HINT); };
-const N = createNets(device, format, nets, { info: [['Eyes', 'look at what is visible'], ['Guesser', 'fills in what is hidden']], sees: nets, shown: (n) => n !== guess || anyHidden(), far: [0, 27, 32], paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 16 heads looks', '5 120 per block, 1 536 in the guesser'] }), { s } = N;
+const paint = () => P?.source && P.paint(), say = () => { $('#hint').textContent = N.hint() ?? P.hint() ?? (P.patch >= 0 && hidden[P.patch] ? (near ? 'Bright: the visible patches most like its guess here. Blue: where the guesser looks to fill it in.' : 'Guessing what is here.') : P.patch >= 0 ? 'Bright: what I-JEPA thinks belongs with this patch.' : P.live ? HINT : anyHidden() ? (near ? 'It never saw the part inside the line. Its guess is painted with the visible patches most like it.' : 'Guessing what was hidden.') : HINT); };
+const N = createNets(device, format, nets, { blind: (n) => n === eyes && !!hidden[P.patch], info: [['Eyes', 'look at what is visible'], ['Guesser', 'fills in what is hidden']], sees: nets, shown: (n) => n !== guess || anyHidden(), far: [0, 27, 32], paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 16 heads looks', '5 120 per block, 1 536 in the guesser'] }), { s } = N;
 P = createPhoto({ grid: GRID, camera: 'snap', cover, under, over, say, onSource() { tabs.moved(); }, onPatch(i) { for (const n of nets) { n.patch = i; n.peek = i >= 0 && i !== P.kept; n.send(); } }, veil: () => N.veil(P.patch, like(P.patch)), onShoot: shoot });
 // the eyes go first; the guesser begins when they are done
 function shoot(soon) { const was = anyHidden(); hidden = hiddenNow(); setHide(mode === 'none' && drawn.includes(1) ? 'drawn' : mode); F = guessed = near = null; alikeOf = -1; guess.stop(); gStamp = 0; const b = N.netEls[1], any = anyHidden(); b.disabled = !any; press(b, guess.on && any); b.style.opacity = any ? '' : .4; if (!any && guess.pin) N.pin(guess, null); if (any !== was) s.home(); paint(); say(); clearTimeout(wait);

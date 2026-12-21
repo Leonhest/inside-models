@@ -1,5 +1,5 @@
 // The photo box, the same on every page: the same photos cut the same way, point at a patch, click to keep it, drag to move, scroll to zoom, and a brush that covers parts.
-import { $, button, press, choice } from './stage.js?v=17';
+import { $, button, press, choice } from './stage.js?v=18';
 import { wake } from './rest.js?v=1';
 export const SHOW = 1024, G = 14, PHOTOS = [['moon', 'Moon'], ['spacewalk', 'Spacewalk'], ['earth', 'Earth'], ['groceries', 'Groceries']];
 export const START = { moon: [.52, .31, .6], spacewalk: [.5, .5, 1], earth: [.5, .5, 1], groceries: [.6875, .6875, .125] }, GREY = '#808080';
@@ -13,7 +13,7 @@ export function belongs(all, W, n = 196, first = 0) { const f = all.slice(first 
 // darkens what a veil (n x n numbers, 1 = clear) says is not part of it
 export function shade(g, v, size) { const n = Math.sqrt(v.length), e = size / n; g.fillStyle = '#060708'; for (let i = 0; i < v.length; i++) { g.globalAlpha = .86 * (1 - clamp(v[i])); g.fillRect(i % n * e, (i / n | 0) * e, e, e); } g.globalAlpha = 1; }
 export const frameOf = (g, i, size, G = 14) => { const e = size / G; g.strokeStyle = '#f5c451'; g.lineWidth = size / 135; g.strokeRect(i % G * e + g.lineWidth / 2, (i / G | 0) * e + g.lineWidth / 2, e - g.lineWidth, e - g.lineWidth); };
-export const HINT = 'Point at the photo to see what belongs together. Click to keep a patch, drag to move, scroll to zoom.';
+export const HINT = 'Point at the photo to see what belongs together.';
 
 // grid: patches along one side. cover(a, b): a page that takes covered patches out itself gets every stroke here, or nothing to start over. under: drawn below the veil
 // camera: 'live' feeds the model all the time, 'snap' takes one photo. more: extra sources a page draws itself, { key: [name, paint, stroke] }

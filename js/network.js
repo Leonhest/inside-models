@@ -1,5 +1,5 @@
 // The network view. Every dot is one attention value or one neuron, read straight from the running model on the GPU.
-import { createEngine, KINDS, O } from './engine.js?v=5';
+import { createEngine, KINDS, O } from './engine.js?v=7';
 export const HI = 3, WI = 4, GAP = 0.62;
 export const xA = (l) => 2.1 + l * 1.5, xN = (l) => xA(l) + GAP, XEND = xN(11) + 1.7;
 const SHOW = 1024;
@@ -58,10 +58,10 @@ fn gaze(h: u32, to: u32) -> f32 { let j = ${FIRST} + to; if (see[j] == 0) { retu
 @compute @workgroup_size(256) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x < arrayLength(&a)) { let d = a[g.x] - b[g.x]; b[g.x] += d * select(k.down, k.up, d > 0.); } }`);
   const VIEW = `struct V { m: mat4x4<f32>, scale: vec2<f32>, px: vec2<f32>, mouse: vec2<f32>, pick: f32, isoA: f32, isoB: f32, conn: f32, ends: vec2<f32>, sh: array<vec4<f32>, ${SHEETS}> }; @group(0) @binding(0) var<uniform> v: V;\n`;
   // the brightest visible dot close to the pointer
-  const pickPipe = compute(VIEW + `@group(0) @binding(1) var<storage, read> pos: array<vec4<f32>>; @group(0) @binding(2) var<storage, read> lv: array<f32>; @group(0) @binding(3) var<storage, read_write> best: atomic<u32>; @group(0) @binding(4) var<storage, read> cl: array<f32>; @group(0) @binding(5) var<storage, read> wh: array<f32>;
+  const pickPipe = compute(VIEW + `@group(0) @binding(1) var<storage, read> pos: array<vec4<f32>>; @group(0) @binding(2) var<storage, read> lv: array<f32>; @group(0) @binding(3) var<storage, read_write> best: atomic<u32>; @group(0) @binding(4) var<storage, read> cl: array<f32>; @group(0) @binding(5) var<storage, read> wh: array<f32>; @group(0) @binding(6) var<storage, read> off: array<f32>;
 @compute @workgroup_size(256) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x >= ${DOTS}u) { return; } let w = pos[g.x]; let s4 = v.sh[u32(w.w)]; if (s4.w < .3) { return; }
   let c = v.m * vec4(w.xyz + s4.xyz, 1.); let d = length((c.xy / c.w - v.mouse) / v.px); if (c.w < .05) { return; }
-  if (d < 18.) { var l = select(lv[g.x], cl[g.x], v.conn > .5); if (v.conn < -.5) { l = abs(lv[g.x] - wh[g.x]) * 2.; } let s = (.12 + clamp(l, 0., 1.3)) * (1. - d / 18.); atomicMax(&best, (u32(s * 5600.) << 19u) | g.x); } }`);
+  if (d < 18.) { var l = select(lv[g.x], cl[g.x], v.conn > .5); if (v.conn < -.5) { l = abs(lv[g.x] - wh[g.x]) * 2.; } if (off[g.x] > .5) { l = 1.3; } let s = (.12 + clamp(l, 0., 1.3)) * (1. - d / 18.); atomicMax(&best, (u32(s * 5600.) << 19u) | g.x); } }`);
   // how hard one neuron pushes another, from the weights alone: out-weights of one times in-weights of the other
   const wires = compute(given ? `struct K { i: u32, m: u32, fwd: u32, pad: u32 }; @group(0) @binding(0) var<uniform> k: K; @group(0) @binding(1) var<storage, read> a: array<vec4<u32>>; @group(0) @binding(2) var<storage, read> b: array<vec4<u32>>; @group(0) @binding(3) var<storage, read_write> o: array<f32>;
 ${E.wires}
@@ -75,7 +75,7 @@ ${E.wires}
     s += u * f32(a[${O.dw} + d / 4][d % 4]) * f32(a[${O.s2} + e / 4][e % 4]); n += u * u; }
   o[k.m * ${M} + g.x] = s / sqrt(n + 1e-9); }`);
   const wireOut = E.buf(BLOCKS * M * 4);
-  const gEase = E.bind(ease, { 0: easeU, 1: target, 2: level }), gOut = E.bind(readOut, { 0: E.fin, 1: pcaBuf, 2: target, ...(time ? { 3: ctlBuf, 4: E.see } : {}) }), gPick = E.bind(pickPipe, { 0: uniBuf, 1: posBuf, 2: level, 3: pickBuf, 4: conn, 5: whole });
+  const gEase = E.bind(ease, { 0: easeU, 1: target, 2: level }), gOut = E.bind(readOut, { 0: E.fin, 1: pcaBuf, 2: target, ...(time ? { 3: ctlBuf, 4: E.see } : {}) }), gPick = E.bind(pickPipe, { 0: uniBuf, 1: posBuf, 2: level, 3: pickBuf, 4: conn, 5: whole, 6: offs });
   const per = Array.from({ length: BLOCKS }, (_, l) => { const q = mk(new Uint32Array([l, 0, 0, 0]), U.UNIFORM); return {
     h: E.bind(readHeads, { 0: ctlBuf, 1: q, 2: E.qk?.[l] ?? E.probs?.[l] ?? E.prob, 3: target, ...(time ? { 4: E.z[l], 5: E.see } : {}) }), n: E.bind(readNeurons, { 0: ctlBuf, 1: q, 2: E.acts?.[l] ?? E.act, 3: target, 4: rangeBuf, ...(time ? { 5: E.see } : {}) }), p: E.bind(readProbe, { 0: ctlBuf, 1: q, 2: E.acts?.[l] ?? E.act, 3: E.qk?.[l] ?? E.probs?.[l] ?? E.prob, 4: rangeBuf, 5: probe, ...(time ? { 6: E.z[l], 7: E.see } : {}) }) }; });
 
@@ -118,7 +118,7 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) t: vec2<f32>, @location
     E, kind, lift: 0, xA, xN, blocks: BLOCKS, heads: HEADS, cells: M, end: XEND, size: PATCHES, grid: G, onDone: () => {},
     onPick: () => {}, onProbe: () => {}, onInput: () => {},
     // what is on show; the page changes these
-    layers: new Set(), parts: [true, true], patch: -1, hover: null, pin: null, alone: false, wired: false, peek: false, slow: false, mouse: null, stand: undefined, moment: 0, frame: 0, compare: false, based: false, cutNo: 0,
+    layers: new Set(), parts: [true, true], patch: -1, hover: null, pin: null, wired: false, peek: false, slow: false, mouse: null, stand: undefined, moment: 0, frame: 0, compare: false, based: false, cutNo: 0,
     stop() { queue = []; net.sub = net.upTo = 0; net.out = done = false; },
     dot: (i) => { const l = Math.floor(i / B), k = i % B; return k < A ? { l, mode: 2, at: Math.floor(k / PATCHES), dot: i } : { l, mode: 1, at: k - A, dot: i }; },
     place(d) { const s = sheets[Math.floor(d.dot / B) * 2 + (d.mode === 1 ? 1 : 0)]; if (d.mode === 1) return [0, 1, 2].map((k) => pos[d.dot * 4 + k] + s[k]); const c = (d.l * B + d.at * PATCHES) * 4; return [pos[c] + s[0], pos[c + 1] + s[1] - (G / 2 - .5) * ap, pos[c + 2] + s[2] + (G / 2 - .5) * ap]; },
@@ -154,7 +154,7 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) t: vec2<f32>, @location
       net.finish(p, dt); return !!(fresh || queue.length);
     },
     // mark what is switched off in block l
-    mark(l, gone) { const f = new Float32Array(B); if (gone) { for (let h = 0; h < HEADS; h++) if (gone.all || gone.heads.has(h)) f.fill(1, h * PATCHES, (h + 1) * PATCHES); for (let i = 0; i < M; i++) if (gone.all || gone.cells(i)) f[A + i] = 1; } device.queue.writeBuffer(offs, l * B * 4, f); },
+    mark(l, gone) { const f = new Float32Array(B); if (gone) { for (let h = 0; h < HEADS; h++) if (gone.attn || gone.heads.has(h)) f.fill(1, h * PATCHES, (h + 1) * PATCHES); for (let i = 0; i < M; i++) if (gone.mlp || gone.cells(i)) f[A + i] = 1; } device.queue.writeBuffer(offs, l * B * 4, f); },
     // the same input through the model with nothing switched off
     untouched(enc, paint) {
       gWhole ??= per.map((g, l) => { const q = mk(new Uint32Array([l, 0, 0, 0]), U.UNIFORM); return [E.bind(readHeads, { 0: ctlBuf, 1: q, 2: E.prob, 3: whole }), E.bind(readNeurons, { 0: ctlBuf, 1: q, 2: E.act, 3: whole, 4: rangeBuf })]; });
@@ -188,8 +188,8 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) t: vec2<f32>, @location
         const goal = [(line ? (l - cur) * 7 + (net.stand !== undefined ? net.stand - xA(cur) : 0) : 0) - (open && k ? gap : 0), 0, open ? (k ? 2.2 : -2.2) : 0, on ? (net.wired && !net.peek && !k ? .25 : 1) : 0]; for (let c = 0; c < 4; c++) s[c] += (goal[c] - s[c]) * (line ? slow : e); uni.set(s, 28 + (l * 2 + k) * 4);
       }
       const t = net.layers.size ? 0 : 1; for (const k of [0, 1]) ends[k] += (t - ends[k]) * e;
-      const pick = net.hover ?? net.pin, iso = net.alone && net.pin && !net.peek ? (net.pin.mode === 1 ? [net.pin.dot, net.pin.dot + 1] : [net.pin.l * B + net.pin.at * PATCHES, net.pin.l * B + (net.pin.at + 1) * PATCHES]) : [-1, -1];
-      uni.set(m, 0); for (let i = 0; i < 4; i++) uni[12 + i] += m[4 + i] * net.lift; uni.set([proj[0], proj[5], 2 / w, 2 / h, net.mouse ? net.mouse[0] : 9, net.mouse ? net.mouse[1] : 9, pick && pick.mode === 1 ? pick.dot : -1, iso[0], iso[1], net.wired && !net.peek ? 1 : net.compare && net.based ? -1 : 0, ends[0], ends[1]], 16); device.queue.writeBuffer(uniBuf, 0, uni);
+      const pick = net.hover ?? net.pin;
+      uni.set(m, 0); for (let i = 0; i < 4; i++) uni[12 + i] += m[4 + i] * net.lift; uni.set([proj[0], proj[5], 2 / w, 2 / h, net.mouse ? net.mouse[0] : 9, net.mouse ? net.mouse[1] : 9, pick && pick.mode === 1 ? pick.dot : -1, -1, -1, net.wired && !net.peek ? 1 : net.compare && net.based ? -1 : 0, ends[0], ends[1]], 16); device.queue.writeBuffer(uniBuf, 0, uni);
       linkCount = 0; if (net.wired && !net.peek) { const d = new Float32Array(64 * 8); for (const k of links) if (net.shown(k.a.l) && net.shown(k.b.l) && linkCount < 64) { d.set([...net.place(k.a), k.s, ...net.place(k.b), k.out], linkCount++ * 8); } device.queue.writeBuffer(lineBuf, 0, d); }
       pass.setPipeline(tiles); pass.setBindGroup(0, gTiles); pass.draw(6, PATCHES * 2); if (linkCount) { pass.setPipeline(wiresDraw); pass.setBindGroup(0, gWires); pass.draw(6, linkCount); }
       pass.setPipeline(dots); pass.setBindGroup(0, gDots); pass.draw(6, DOTS);
