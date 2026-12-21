@@ -5,7 +5,7 @@ import { wake } from './rest.js?v=1';
 import { createVLM, EYE, TEXT, SEE, NEURONS, CELLS, IMAGE, isLook } from './vlm.js?v=8';
 import { createWords } from './words.js?v=1';
 import { createView, WALLS, SIZE, BYTES, EYEN, WORDY, LOOKS } from './sees.js?v=9';
-import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=4';
+import { createPhoto, belongs, flat, clamp, HINT, START, image } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live, offer, expose } from './saved.js?v=2';
 import { savedQwen } from './savedqwen.js?v=2';
@@ -142,7 +142,7 @@ for (let L = 1; L <= TEXT; L++) { const b = s.tag('', () => { const w = only.siz
 s.tag('Its eyes', () => (only.size || s.narrow ? null : [3.6, SIZE / 2 + .5, 0])); s.tag('Its language: the word it leans towards, block by block', () => (only.size || s.narrow ? null : [13.6, SIZE / 2 + .95, 0]));
 
 // ------------------------------------------------------------ loop
-const first = tabs.first.photo ?? 'moon'; if (!live) { offer('890 MB', 'Downloads the model, so you can use your own photos and questions'); $('#question').readOnly = $('#ask button').hidden = true; await net.early(first === 'groceries' ? 'g45' : first, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)).catch(console.error); } document.body.classList.remove('loading'); ready_ = true; await P.use(first); tabs.to(tabs.first.view);
+const first = tabs.first.photo ?? 'moon'; if (!live) { offer('890 MB', 'Downloads the model, so you can use your own photos and questions'); $('#question').readOnly = $('#ask button').hidden = true; const pic_ = START[first] && image(first).catch(() => {}); await net.early(first === 'groceries' ? 'g45' : first, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)).catch(console.error); await pic_; } document.body.classList.remove('loading'); ready_ = true; await P.use(first); tabs.to(tabs.first.view);
 s.run((dt, pass, m) => {
   if (P.live && P.draw()) { eye.drawImage(P.big.canvas, 0, 0, N, N); view.photo(eye.canvas); }
   sweep = Math.min(1, sweep + dt / .34); if (replay && !paused && sweep >= 1) { if (cur < answer.length - 1) pick(cur + 1); else replay = false; } controls(); const e = 1 - Math.exp(-dt * 8), f = 1 - Math.exp(-dt * 12);

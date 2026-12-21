@@ -4,7 +4,7 @@ import { wake } from './rest.js?v=1';
 import { createNetwork } from './network.js?v=25';
 import { createText } from './gemma.js?v=1';
 import { createNets } from './nets.js?v=21';
-import { createPhoto, belongs, flat, clamp, SHOW, HINT } from './photo.js?v=4';
+import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live, offer, expose, halves } from './saved.js?v=2';
 import { savedSiglip } from './savedmodels.js?v=2';
@@ -37,7 +37,7 @@ const tabs = createTabs(s, device, format, { name: 'SigLIP 2', dir: (k) => `grou
   about: { network: 'SigLIP 2 learned from pictures with words. One half looks at the photo, the other reads words, so you can ask it to find something. ' + (live ? 'It runs live on your GPU.' : 'This is a saved run of the real model.'), groups: 'Each dot is one patch of the photo. Patches SigLIP 2’s eyes see as alike sit together and share a colour.', shelf: '64 products, placed by what SigLIP 2 finds alike. It was not trained on them.' } });
 keys(tabs, s, { arrow: N.arrow, escape() { N.picked() ? N.pin(null) : P.kept >= 0 ? P.drop() : N.escape(); } });
 
-const first = tabs.first.photo ?? 'moon'; if (S) { offer('360 MB'); $('#ask').hidden = true; const part = [0, 0], shows = () => $('#bar').style.setProperty('--p', `${(part[0] + part[1]) * 50}%`); await S.early(first === 'groceries' ? 'g45' : first, TRY[first][0], (i, v) => { part[i] = v; shows(); }).catch(lost); } document.body.classList.remove('loading'); await P.use(first); $('#question').value = TRY[first][0]; await ask(TRY[first][0]); tabs.to(tabs.first.view); let working = true;
+const first = tabs.first.photo ?? 'moon'; if (S) { offer('360 MB'); $('#ask').hidden = true; const part = [0, 0], shows = () => $('#bar').style.setProperty('--p', `${(part[0] + part[1]) * 50}%`); const pic_ = START[first] && image(first).catch(() => {}); await S.early(first === 'groceries' ? 'g45' : first, TRY[first][0], (i, v) => { part[i] = v; shows(); }).catch(lost); await pic_; } document.body.classList.remove('loading'); await P.use(first); $('#question').value = TRY[first][0]; await ask(TRY[first][0]); tabs.to(tabs.first.view); let working = true;
 s.run((dt, pass, m, proj, enc) => { if (P.live) P.shoot(); const put = (c, tex) => device.queue.copyExternalImageToTexture({ source: c }, { texture: tex }, [SHOW, SHOW]);
   working = N.step(dt, enc, (n) => (n === wordy ? ready && { key: ready, done: read, feed(E, tex) { put(page.canvas, tex); if (live) E.words(rows); } } : rgba && { key: P.live ? 'live' : stamp, live: P.live, done: looked, feed(E, tex) { put(P.big.canvas, tex); if (live) E.input(rgba); } }));
   const p = pass(); if (tabs.view === 'network') N.draw(p, m, proj, dt); p.end(); }, () => working || P.live);

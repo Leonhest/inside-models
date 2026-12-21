@@ -4,7 +4,7 @@ import { wake } from './rest.js?v=1';
 import { createEmbed, createWords, places, SIDE } from './embed.js?v=5';
 import { createNetwork } from './network.js?v=25';
 import { createNets } from './nets.js?v=21';
-import { createPhoto, belongs, flat, clamp, SHOW, HINT } from './photo.js?v=4';
+import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live, offer, expose } from './saved.js?v=2';
 import { savedSearch } from './savedmodels.js?v=2';
@@ -42,7 +42,7 @@ const tabs = createTabs(s, device, format, { name: 'Qwen search', dir: (k) => `g
   about: { network: 'Qwen search turns a photo into a point, and your words into a point in the same space. The closer the points, the better they fit. ' + (live ? 'It runs live on your GPU.' : 'This is a saved run of the real model.'), groups: 'Each dot is one patch of the photo. Patches Qwen search’s eyes see as alike sit together and share a colour.', shelf: '64 products, placed by what Qwen search finds alike. It was not trained on them.' } });
 keys(tabs, s, { arrow: N.arrow, escape() { N.picked() ? N.pin(null) : P.kept >= 0 ? P.drop() : N.escape(); } });
 
-const first = tabs.first.photo ?? 'moon'; if (!live) { offer('1.9 GB'); $('#ask').hidden = true; const part = [0, 0, 0]; await E.early(first === 'groceries' ? 'g45' : first, TRY[first][0], (i, v) => { part[i] = v; bar((part[0] + part[1]) / 2); }).catch(lost); } document.body.classList.remove('loading'); await P.use(first); $('#question').value = TRY[first][0]; await ask(TRY[first][0]); tabs.to(tabs.first.view); let working = true, hum = 0;
+const first = tabs.first.photo ?? 'moon'; if (!live) { offer('1.9 GB'); $('#ask').hidden = true; const part = [0, 0, 0]; const pic_ = START[first] && image(first).catch(() => {}); await E.early(first === 'groceries' ? 'g45' : first, TRY[first][0], (i, v) => { part[i] = v; bar((part[0] + part[1]) / 2); }).catch(lost); await pic_; } document.body.classList.remove('loading'); await P.use(first); $('#question').value = TRY[first][0]; await ask(TRY[first][0]); tabs.to(tabs.first.view); let working = true, hum = 0;
 s.run((dt, pass, m, proj, enc) => { if (P.live && (hum += dt) > .05) { hum = 0; P.draw(); } const feed = (c) => (E, tex) => device.queue.copyExternalImageToTexture({ source: c.canvas }, { texture: tex }, [SHOW, SHOW]);
   working = N.step(dt, enc, (n) => (n === eyes ? stamp && { key: stamp, done: looked, feed: feed(P.big) } : n === photo ? readStamp && { key: readStamp, done: understood, feed: feed(P.big) } : wordStamp && { key: wordStamp, done: read, feed: feed(page) }));
   const p = pass(); if (tabs.view === 'network') N.draw(p, m, proj, dt); p.end(); }, () => working || P.live);

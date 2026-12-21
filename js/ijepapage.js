@@ -4,7 +4,7 @@ import { wake, still } from './rest.js?v=1';
 import { createIJepa, N as ALL, GRID, SIDE, WIDE } from './ijepa.js?v=1';
 import { createNetwork } from './network.js?v=25';
 import { createNets } from './nets.js?v=21';
-import { createPhoto, flat, clamp, SHOW, HINT } from './photo.js?v=4';
+import { createPhoto, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live, offer, expose } from './saved.js?v=2';
 import { savedIJepa } from './savedmodels.js?v=2';
@@ -45,7 +45,7 @@ const tabs = createTabs(s, device, format, { name: 'I-JEPA', dir: (k) => `group/
   about: { network: 'I-JEPA learned from pictures alone, by hiding parts and guessing what they mean, not how they look. The photo goes in on the left and passes through 32 blocks. ' + (live ? 'It runs live on your GPU.' : 'This is a saved run of the real model.'), groups: 'Each dot is one patch of the photo. Patches I-JEPA sees as alike sit together and share a colour.', shelf: '64 products, placed by what I-JEPA finds alike after its last block. Its last blocks are shaped for guessing, not for telling things apart, so it does better before them.' } });
 keys(tabs, s, { arrow: N.arrow, escape() { N.picked() ? N.pin(null) : P.kept >= 0 ? P.drop() : N.escape(); } });
 
-const first = tabs.first.photo ?? 'moon'; if (!live) { offer('670 MB', 'Downloads the model, so you can use your own photos and hide any part'); await V.early(`${first === 'groceries' ? 'g45' : first}_none`, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)).catch(lost); } document.body.classList.remove('loading'); await P.use(first); tabs.to(tabs.first.view); let working = true;
+const first = tabs.first.photo ?? 'moon'; if (!live) { offer('670 MB', 'Downloads the model, so you can use your own photos and hide any part'); const pic_ = START[first] && image(first).catch(() => {}); await V.early(`${first === 'groceries' ? 'g45' : first}_none`, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)).catch(lost); await pic_; } document.body.classList.remove('loading'); await P.use(first); tabs.to(tabs.first.view); let working = true;
 s.run((dt, pass, m, proj, enc) => { if (P.live) P.draw(); for (const n of nets) n.pace = still() > 1 ? 3 : 2; working = N.step(dt, enc, (n) => { const key = n === eyes ? stamp : gStamp; return key && { key, done: () => settled(n), feed(E, tex) { big.drawImage(P.big.canvas, 0, 0); dark(big); device.queue.copyExternalImageToTexture({ source: big.canvas }, { texture: tex }, [SHOW, SHOW]); } }; });
   const p = pass(); if (tabs.view === 'network') N.draw(p, m, proj, dt); p.end(); }, () => working || P.live);
 expose({ kind: 'ijepa', nets, modes: Object.keys(shape), use: (k, i) => P.use(k, i), hide: (k) => { mode = k; P.uncover(); P.shoot(); }, clear: () => { F = guessed = near = null; }, seen: () => (F && (!anyHidden() || near) ? { F, guessed, near } : null) });
