@@ -3,8 +3,8 @@ import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=18
 import { section, cross } from './switch.js?v=3';
 import { wake } from './rest.js?v=1';
 import { createResnet, BLOCKS } from './resnet.js?v=4';
-import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=5';
-import { createTabs, keys } from './tabs.js?v=12';
+import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=6';
+import { createTabs, keys } from './tabs.js?v=14';
 nav(); const device = await card((a) => ({ requiredLimits: { maxStorageBufferBindingSize: Math.min(a.limits.maxStorageBufferBindingSize, 2 ** 28), maxComputeWorkgroupsPerDimension: 65535 } })), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createResnet(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const solo = new Set(), HEADS = ['Edges and colours', 'Textures and patterns', 'Parts of things', 'Whole things'];

@@ -4,9 +4,9 @@ import { own } from './own.js';
 import { wake } from './rest.js?v=1';
 import { createNetwork } from './network.js?v=29';
 import { createNets } from './nets.js?v=25';
-import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=5';
-import { createLiveGroups } from './livegroups.js?v=8';
-import { createTabs, keys } from './tabs.js?v=12';
+import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=6';
+import { createLiveGroups } from './livegroups.js?v=9';
+import { createTabs, keys } from './tabs.js?v=14';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createNetwork(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 

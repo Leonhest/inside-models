@@ -45,6 +45,7 @@ Eight models look at pictures. Their pages share the layout, the photos and the 
 | `js/livegroups.js`, `js/bigrun.js`, `js/groupwork.js` | DINOv3's live grouping |
 | `js/nets.js` | pointing, keeping, isolating and connections for DINOv3, SigLIP 2, Qwen search, I-JEPA and V-JEPA 2 |
 | `js/links.js` | DINOv3's connections, heads included |
+| `js/picture.js` | loads a photo, and asks again when the download freezes |
 
 Rules: pointing at a dot shows at once in the photo where it fires or looks. A click keeps it, also while the pointer stays. Pointing at a patch shows what belongs with it, and the network shows what that patch fires. Arrows step through the blocks, Escape clears. The tab and the photo follow to the next model (`#groups-moon` in the address).
 

@@ -1,11 +1,12 @@
 // V-JEPA 2: one part watches a clip of 16 pictures (8 moments), one guesses what was hidden, one names the action. The picture follows the clip as it plays.
+import { picture } from './picture.js?v=1';
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
 import { wake, still } from './rest.js?v=1';
 import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=3';
 import { createNetwork } from './network.js?v=29';
 import { createNets } from './nets.js?v=25';
-import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=5';
-import { createTabs, keys } from './tabs.js?v=12';
+import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=6';
+import { createTabs, keys } from './tabs.js?v=14';
 import { live as real, offer, expose } from './saved.js?v=2';
 import { savedVideo } from './savedmodels.js?v=4';
 if (!real) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!real) return {}; if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.3e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
@@ -33,7 +34,7 @@ function shoot(soon) { hidden = veilOf(); F = near = deed = why = null; for (con
   wait = setTimeout(() => { watch.E.input(pics.map((p) => { eye.drawImage(p.canvas, 0, 0, SIZE, SIZE); return eye.getImageData(0, 0, SIZE, SIZE).data; }), hidden); stamp++; wake(); }, soon ? 300 : 0); }
 const ended = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; live = recording = false; $('#snap').hidden = true; video.removeAttribute('src'); video.srcObject = null; };
 const square = (g, flip) => { const w = video.videoWidth, h = video.videoHeight, q = Math.min(w, h); if (!q) return; g.save(); if (flip) { g.translate(Q, 0); g.scale(-1, 1); } g.drawImage(video, (w - q) / 2, (h - q) / 2, q, q, 0, 0, Q, Q); g.restore(); };
-async function use(k) { if (k === 'file') { setSrc(source); $('#file').click(); return; } ended(); fault = ''; try { if (k === 'camera') { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }); video.srcObject = stream; await video.play(); live = true; $('#snap').hidden = false; $('#snap').disabled = false; } else if (START[k]) { still_ = await image(k); [gaze.x, gaze.y, gaze.s] = START[k]; chips(); spread(); } else { const i = new Image(); i.src = `assets/vid/${k}.jpg`; await i.decode(); pics.forEach((p, f) => p.drawImage(i, f % 4 * Q, (f >> 2) * Q, Q, Q, 0, 0, Q, Q)); } } catch (e) { console.error(e); fault = k === 'camera' ? 'The camera is not available. Allow it in the browser to use it.' : 'That did not load. Try again.'; setSrc(source); say(); return; }
+async function use(k) { if (k === 'file') { setSrc(source); $('#file').click(); return; } ended(); fault = ''; try { if (k === 'camera') { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }); video.srcObject = stream; await video.play(); live = true; $('#snap').hidden = false; $('#snap').disabled = false; } else if (START[k]) { still_ = await image(k); [gaze.x, gaze.y, gaze.s] = START[k]; chips(); spread(); } else { const i = await picture(`assets/vid/${k}.jpg`); pics.forEach((p, f) => p.drawImage(i, f % 4 * Q, (f >> 2) * Q, Q, Q, 0, 0, Q, Q)); } } catch (e) { console.error(e); fault = k === 'camera' ? 'The camera is not available. Allow it in the browser to use it.' : 'That did not load. Try again.'; setSrc(source); say(); return; }
   source = k; setSrc(k); choose(-1, -1); frame = 0; if (k !== 'camera') shoot(); tabs.moved(); say(); wake(); }
 $('#snap').onclick = async () => { const b = $('#snap'); b.disabled = true; recording = true; for (let f = 0; f < FRAMES && live; f++) { square(pics[f], true); b.textContent = `Recording ${f + 1} of 16`; wake(); await new Promise((r) => setTimeout(r, 187)); } b.textContent = 'Record 3 seconds'; if (!live) return; ended(); frame = 0; playing = true; playText(); shoot(); };
 // your own video: 16 pictures spread over its first four seconds

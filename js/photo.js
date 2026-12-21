@@ -1,4 +1,5 @@
 // The photo box, the same on every page: the same photos cut the same way, point at a patch, click to keep it, drag to move, scroll to zoom, and a brush that covers parts.
+import { picture } from './picture.js?v=1';
 import { $, button, press, choice } from './stage.js?v=18';
 import { wake } from './rest.js?v=1';
 export const SHOW = 1024, G = 14, PHOTOS = [['moon', 'Moon'], ['spacewalk', 'Spacewalk'], ['earth', 'Earth'], ['groceries', 'Groceries']];
@@ -6,7 +7,7 @@ export const START = { moon: [.52, .31, .6], spacewalk: [.5, .5, 1], earth: [.5,
 // the sheet of groceries: 8 x 8 crops, the clearest one of each product first
 export const SHELF = { Milk: [48, 15, 29, 34, 43, 53, 54, 59], 'Oat drink': [51, 2, 6, 16, 25, 44, 55, 56], 'Ice pops': [21, 12, 20, 30, 35, 38, 47, 49], 'Washing powder': [27, 3, 4, 8, 14, 18, 22, 41], 'Peanut butter': [31, 0, 9, 19, 23, 26, 42, 60], Margarine: [13, 5, 10, 24, 33, 57, 62, 63], Chocolate: [45, 7, 28, 36, 39, 52, 58, 61], 'Brown cheese': [17, 1, 11, 32, 37, 40, 46, 50] };
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), flat = (n, o) => { const c = new OffscreenCanvas(n, n).getContext('2d', o); c.imageSmoothingQuality = 'high'; return c; };
-const images = {}; export const image = (k) => images[k] ??= (async () => { const i = new Image(); i.src = `assets/${k}/${k === 'groceries' ? 'photo4k' : 'photo'}.jpg`; await i.decode(); return i; })().catch((e) => { delete images[k]; throw e; });
+const images = {}; export const image = (k) => images[k] ??= picture(`assets/${k}/${k === 'groceries' ? 'photo4k' : 'photo'}.jpg`).catch((e) => { delete images[k]; throw e; });
 // a picture of your own ('yours'), or one from the camera, cut to a square. It stays in this tab and is not sent anywhere
 export const put = (k, c) => { images[k] = Promise.resolve(c); }, has = (k) => !!images[k];
 export function square(from, w, h, { mirror = false, most = 2048 } = {}) { const q = Math.min(w, h), n = Math.min(most, q), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); if (mirror) { g.translate(n, 0); g.scale(-1, 1); } g.drawImage(from, (w - q) / 2, (h - q) / 2, q, q, 0, 0, n, n); return c; }
