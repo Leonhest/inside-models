@@ -9,4 +9,4 @@ __pycache__/
 .env*
 # the model files are too big for git: tools/publish.py puts them in a bucket
 /assets/**/*.bin
-worker/node_modules
+node_modules/
