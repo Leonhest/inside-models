@@ -12,7 +12,7 @@ export async function savedSearch(device) {
   // what follows the levels: the point, then for the photo each patch's 2048 numbers
   photo.point = async () => new Float32Array(photo.tail, 0, D); photo.all = async () => { const o = new Float32Array(KINDS2.photo.T * D); o.set(rowsOf(photo.tail, D * 4, 196, D), first * D); return o; };
   wordy.point = async () => new Float32Array(wordy.tail, 0, D); wordy.put = photo.put = () => {};
-  return { eyes, photo, words: wordy, early: (name, word, seen) => Promise.all([url(name, 'eyes'), url(name, 'photo'), url('w' + words.list.indexOf(word), 'words')].map((u, i) => early(u, (v) => seen(i, v)))),
+  return { eyes, photo, words: wordy, early: (name, word, seen) => Promise.all([url(name, 'eyes'), url(name, 'photo'), ...(words.list.includes(word) ? [url('w' + words.list.indexOf(word), 'words')] : [])].map((u, i) => early(u, (v) => seen(i, v)))),
     text: { photo: [], from: words.from, ids: (w) => words.ids[words.list.indexOf(w)], name: (i) => words.names[i], rows: async (ids) => (ids.length ? wordy.get('w' + words.ids.indexOf(ids)) : null) } };
 }
 

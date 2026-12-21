@@ -7,7 +7,7 @@ import { createNets } from './nets.js?v=21';
 import { createPhoto, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live, offer, expose } from './saved.js?v=2';
-import { savedIJepa } from './savedmodels.js?v=2';
+import { savedIJepa } from './savedmodels.js?v=3';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let V, nets; try { V = !live ? await savedIJepa(device) : await createIJepa(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); nets = []; for (const k of ['eyes', 'guess']) nets.push(await createNetwork(device, format, null, k, 'assets/ijepa/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [eyes, guess] = nets;

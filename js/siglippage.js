@@ -7,7 +7,7 @@ import { createNets } from './nets.js?v=21';
 import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live, offer, expose, halves } from './saved.js?v=2';
-import { savedSiglip } from './savedmodels.js?v=2';
+import { savedSiglip } from './savedmodels.js?v=3';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let nets, text, plain, shelf, vec, S; try { const got = [0, 0], show = (i) => (v) => { got[i] = v; $('#bar').style.setProperty('--p', `${(got[0] + got[1]) / 2 * 100}%`); }, file = (f, as) => fetch('assets/sig/' + f).then((r) => { if (!r.ok) throw new Error(f); return r[as](); });
   S = live ? null : await savedSiglip(device); nets = [await createNetwork(device, format, show(0), 'eyes', 'assets/sig/', S?.eyes), await createNetwork(device, format, show(1), 'words', 'assets/sig/words/', S?.words)]; text = S?.text ?? await createText(); plain = new Float32Array(await file('plain.bin', 'arrayBuffer')); shelf = await file('shelf.json', 'json'); vec = halves(await file('shelf_siglip.bin', 'arrayBuffer')); } catch (e) { console.error(e); stop('The model could not be loaded.'); }

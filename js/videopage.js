@@ -7,7 +7,7 @@ import { createNets } from './nets.js?v=21';
 import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=4';
 import { createTabs, keys } from './tabs.js?v=8';
 import { live as real, offer, expose } from './saved.js?v=2';
-import { savedVideo } from './savedmodels.js?v=2';
+import { savedVideo } from './savedmodels.js?v=3';
 if (!real) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!real) return {}; if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.3e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 const INFO = [['watch', 'Watcher', 'sees the whole clip at once'], ['guess', 'Guesser', 'fills in what is hidden'], ['decide', 'Decider', 'names the action']]; let nets, V, mean;
 try { V = !real ? await savedVideo(device) : await createVideo(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); mean = new Float32Array(await (await fetch('assets/vid/mean.bin')).arrayBuffer()); nets = []; for (const [k] of INFO) nets.push(await createNetwork(device, format, null, k, 'assets/vid/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
