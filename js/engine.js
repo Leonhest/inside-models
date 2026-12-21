@@ -73,6 +73,21 @@ const ATTN = (K) => HEAD + `
   for (var i = 0u; i < 16; i++) { a[t * 192 + h * 16 + i] = vec4<f16>(r[i]); }
 }`;
 
+// switching parts off: what a head or a neuron says is multiplied by 0, a whole block adds nothing
+const MUTE = () => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> y: array<vec4<f16>>; override C: u32;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x < C) { y[g.y * C + g.x] *= k[g.x]; } }`;
+const HUSH = (K) => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> p: array<f32>;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x < ${K.T * K.T} && k[g.y * 16].x == 0.) { p[g.y * ${K.T * K.T} + g.x] = 0.; } }`;
+// how alike every token is to the same token in the untouched model (cosine), both after the model's own last norm
+const DRIFT = (K) => HEAD + `@group(0) @binding(0) var<storage, read> w: array<vec4<f16>>; @group(0) @binding(1) var<storage, read> x: array<vec4<f32>>; @group(0) @binding(2) var<storage, read> z: array<vec4<f32>>; @group(0) @binding(3) var<storage, read_write> o: array<f32>;
+override NW: u32; override NB: u32; override AT: u32;
+@compute @workgroup_size(1) fn main(@builtin(global_invocation_id) g: vec3<u32>) { let t = g.x * 192; var m = vec2<f32>(); var q = vec2<f32>();
+  for (var i = 0u; i < 192; i++) { m += vec2(dot(x[t + i], vec4(1.)), dot(z[t + i], vec4(1.))) / 768.; }
+  for (var i = 0u; i < 192; i++) { let a = x[t + i] - m.x; let b = z[t + i] - m.y; q += vec2(dot(a, a), dot(b, b)); }
+  let k = inverseSqrt(q / 768. + ${K.eps}); var s = vec3<f32>();
+  for (var i = 0u; i < 192; i++) { let c = vec4<f32>(w[NW + i]); let d = vec4<f32>(w[NB + i]); let a = (x[t + i] - m.x) * k.x * c + d; let b = (z[t + i] - m.y) * k.y * c + d; s += vec3(dot(a, b), dot(a, a), dot(b, b)); }
+  o[AT + g.x] = s.x / sqrt(s.y * s.z); }`;
+
 export async function createEngine(device, base = 'assets/live/', progress = () => {}, kind = 'dino') {
   const K = KINDS[kind], { T, R } = K, E = EO[kind], isPic = kind !== 'words'; let top = null;
   const U = GPUBufferUsage, buf = (bytes, extra = 0) => device.createBuffer({ size: bytes, usage: U.STORAGE | U.COPY_DST | U.COPY_SRC | extra });
@@ -106,6 +121,9 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
     ...(K.rope ? [[P.rope, bind(P.rope, { 0: qkv, 1: cs }), 1, 196]] : []), [P.attn, bind(P.attn, { 0: qkv, 1: a, 2: prob }), 1, T], [...L(P.o, w, a, o), W / 32, Math.ceil(rows)],
     norm(P.n2, w, X[l], o, mid, n), [...L(P.up, w, n, act), M / 32, Math.ceil(rows)], [...L(P.down, w, act, o), W / 32, Math.ceil(rows)], norm(P.end, w, mid, o, X[l + 1], n),
   ]);
+  const cut = Array.from({ length: 12 }, () => null); let same = null, muteA, muteC, hush, none;
+  const mask = (n, keep) => { const d = new Uint16Array(n); for (let i = 0; i < n; i++) d[i] = keep(i) ? 0x3c00 : 0; const b = buf(n * 2); device.queue.writeBuffer(b, 0, d); return b; };
+  async function drifting() { const old = X.slice(1).map(() => buf(R * W * 4)), out = buf(12 * T * 4); const list = await Promise.all(old.map(async (z, l) => { const p = await pipe(DRIFT, { NW: E.nw, NB: E.nb, AT: l * T }); return [p, bind(p, { 0: embed, 1: X[l + 1], 2: z, 3: out }), T]; })); return { old, out, list }; }
   const finStep = norm(P.fin, embed, X[12], o, dump, fin), embStep = isPic ? [...L(P.emb, embed, px, emb), W / 32, Math.ceil(rows)] : null;
   const run = (pass, list) => { for (const [p, g, x, y = 1] of list) { pass.setPipeline(p); pass.setBindGroup(0, g); pass.dispatchWorkgroups(x, y); } };
 
@@ -144,7 +162,18 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
     words(rows_) { const pos = part('pos', 64 * W); device.queue.writeBuffer(X[0], 0, rows_.map((x, i) => x + pos[i])); },
     async meaning() { const f = floats(await this.read(fin)).subarray(63 * W, 64 * W); return unit(times(part('hw', W * W), part('hb', W), f, W, W)); }, floats,
     embedPass(pass) { if (isPic) run(pass, [embStep, joinStep]); },
-    blockPass(pass, l) { run(pass, steps[l]); },
+    blockPass(pass, l, whole) { run(pass, whole ? steps[l] : cut[l]?.list ?? steps[l]); },
+    // what is switched off in block l: { all, heads: Set, cells: a function i => true for the neurons that are off }
+    async cut(l, off) {
+      if (!muteA) { [muteA, muteC, hush, same] = await Promise.all([pipe(MUTE, { C: 192 }), pipe(MUTE, { C: 768 }), pipe(HUSH), drifting()]); none = mask(W, () => false); }
+      const was = cut[l]; if (!off) cut[l] = null; else {
+        const h = mask(W, (i) => !off.all && !off.heads.has(i >> 6)), c = mask(M, (i) => !off.all && !off.cells(i)), rest = [...steps[l]], at = (p) => rest.findIndex((s) => s[0] === p), put = (p, ...more) => rest.splice(at(p) + 1, 0, ...more), quiet = [muteA, bind(muteA, { 0: none, 1: o }), 3, T];
+        put(P.attn, [muteA, bind(muteA, { 0: h, 1: a }), 3, T], [hush, bind(hush, { 0: h, 1: prob }), Math.ceil(T * T / 64), HEADS]); put(P.up, [muteC, bind(muteC, { 0: c, 1: act }), 12, T]); if (off.all) { put(P.o, quiet); put(P.down, quiet); } cut[l] = { list: rest, h, c }; }
+      if (was) { was.h.destroy(); was.c.destroy(); }
+    },
+    get cuts() { return cut.some(Boolean); },
+    // the untouched run is kept, to compare with
+    keep(enc) { same.old.forEach((b, l) => enc.copyBufferToBuffer(X[l + 1], 0, b, 0, b.size)); }, driftPass(pass) { run(pass, same.list); }, async drift() { return new Float32Array(await this.read(same.out)); },
     finalPass(pass) { run(pass, [finStep]); },
     async read(b, bytes = b.size) { const r = device.createBuffer({ size: bytes, usage: U.MAP_READ | U.COPY_DST }), e = device.createCommandEncoder(); e.copyBufferToBuffer(b, 0, r, 0, bytes); device.queue.submit([e.finish()]); await r.mapAsync(GPUMapMode.READ); const d = r.getMappedRange().slice(0); r.destroy(); return d; },
   };

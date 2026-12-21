@@ -50,6 +50,10 @@ Rules: pointing at a dot shows at once in the photo where it fires or looks. A c
 - The curve on Groceries: how many of the 64 crops have the same product nearest after every block, from `tools/shelf_blocks.py MODEL` (`assets/shelf/blocks.json`). The same measure for all: the mean over the patches. The loose dot at the end is the summary a model makes itself, which is what the map shows.
 - `tools/same.js` does the same steps on any page and says what differs; `tools/side.html?p=index.html~network-moon,resnet.html~network-moon` shows pages next to each other at laptop size.
 
+## Switching parts off
+
+DINOv3 and SigLIP 2 (`js/cuts.js`, engine part in `js/engine.js`): switch off a neuron, a head, a block or a random share of the neurons, and the model runs without them. A neuron or head that is off says 0; a block that is off passes on what it got. The untouched model runs on the same photo, so every dot can show what changed. The bars show how alike the patches are to the untouched model after each block (cosine, after the model's last norm). With the camera on there is no comparison. Checked against PyTorch with a block, eight heads and 30 % of the neurons off: 0.1 % apart, the same as with nothing off.
+
 ## Growing cells and Flow matching
 
 `cells.html` (`js/cells.js`, `js/nca.js`) and `flow.html` (`js/flowpage.js`, `js/flow.js`) share `js/stage.js`. Both networks are our own and small. Add `?test` to either page to compare it with PyTorch.
