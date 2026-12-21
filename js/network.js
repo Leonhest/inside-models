@@ -6,7 +6,7 @@ const SHOW = 1024;
 
 // given: an engine that is already running, with its own sizes (K) and one store per block (acts, probs). Those models are large, so each input goes through once and stays readable.
 export async function createNetwork(device, format, progress, kind = 'dino', base = 'assets/live/', given = null) {
-  const { T, PRE, P: PATCHES, G, HEADS = 12, M = 3072, BLOCKS = 12, W = 768, mean = kind === 'eyes', abs = false, time = 0, HV = 0 } = given?.K ?? KINDS[kind], FIRST = time ? `(u32(c.last) * ${PATCHES}u)` : `${PRE}u`, COLS = { 1536: 46, 3072: 64, 4096: 74, 5120: 80, 6144: 90 }[M], ROWS = Math.ceil(M / COLS), np = WI / COLS, thin = np * 16, stepX = 18 / BLOCKS, gap = GAP * stepX / 1.5, xA = (l) => 2.1 + l * stepX, xN = (l) => xA(l) + gap, XEND = xN(BLOCKS - 1) + 1.7, SHEETS = BLOCKS * 2, seen = (s) => abs ? `abs(${s})` : s;
+  const { T, PRE, P: PATCHES, G, HEADS = 12, M = 3072, BLOCKS = 12, W = 768, mean = !given && kind !== 'words', abs = false, time = 0, HV = 0 } = given?.K ?? KINDS[kind], FIRST = time ? `(u32(c.last) * ${PATCHES}u)` : `${PRE}u`, COLS = { 1536: 46, 3072: 64, 4096: 74, 5120: 80, 6144: 90 }[M], ROWS = Math.ceil(M / COLS), np = WI / COLS, thin = np * 16, stepX = 18 / BLOCKS, gap = GAP * stepX / 1.5, xA = (l) => 2.1 + l * stepX, xN = (l) => xA(l) + gap, XEND = xN(BLOCKS - 1) + 1.7, SHEETS = BLOCKS * 2, seen = (s) => abs ? `abs(${s})` : s;
   const A = HEADS * PATCHES, B = A + M, DOTS = BLOCKS * B, pitch = G + 1.5, ap = WI / (4 * pitch - 1) * (HEADS > 12 ? .75 : 1), ENDS = PATCHES * 4;
   const bin = async (f) => { const r = await fetch(base + (given ? kind + '_' : '') + f); if (!r.ok) throw new Error(f); return r.arrayBuffer(); };
   const [slot, range, pca] = [new Uint32Array(await bin('slot.bin')), new Float32Array(await bin('range.bin')), new Float32Array(await bin('pca.bin'))];
@@ -27,12 +27,12 @@ export async function createNetwork(device, format, progress, kind = 'dino', bas
   const compute = (code) => device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code }) } });
   const READ = `enable f16; struct C { sel: i32, mode: i32, at: i32, last: i32 }; struct L { l: u32 };
 @group(0) @binding(0) var<uniform> c: C; @group(0) @binding(1) var<uniform> q: L;`;
-  // where a head looks from the chosen patch; with none chosen, from the summary token (DINOv3), the last token (words), or from all patches together
+  // where a head looks from the chosen patch; with none chosen, the average over all patches, or for words the last token
   // a clip: queries and keys are kept, so any single look is worked out when asked for. With no patch chosen, the mean over the patches of this moment
   const bindTime = (n) => time ? `@group(0) @binding(${n}) var<storage, read> zz: array<vec2<f32>>; @group(0) @binding(${n + 1}) var<storage, read> see: array<u32>;` : '', PR = time ? 'array<vec4<f16>>' : 'array<f32>';
   const GAZE = time ? `fn look(h: u32, t: u32, j: u32) -> f32 { var d = 0.; let a = t * ${HEADS * HV * 2} + h * ${HV}; let b = j * ${HEADS * HV * 2} + ${HEADS * HV} + h * ${HV}; for (var i = 0u; i < ${HV}; i++) { d += dot(vec4<f32>(pr[a + i]), vec4<f32>(pr[b + i])); } let z = zz[h * ${T} + t]; return exp(d * ${1 / Math.sqrt(HV * 4)} - z.x) / z.y; }
 fn gaze(h: u32, to: u32) -> f32 { let j = ${FIRST} + to; if (see[j] == 0) { return 0.; } if (c.sel >= 0) { return select(0., look(h, u32(c.sel), j) * ${Math.max(1, T / PATCHES / 2)}., see[u32(c.sel)] == 1); } var s = 0.; var n = 1e-9; for (var q = 0u; q < ${PATCHES}; q++) { let t = ${FIRST} + q; if (see[t] == 1) { s += look(h, t, j); n += 1.; } } return s / n; }
-` : `fn gaze(h: u32, to: u32) -> f32 { if (c.sel >= 0) { return pr[(h * ${T} + u32(c.sel) + ${PRE}) * ${T} + ${PRE} + to]; } ${mean ? `var s = 0.; for (var t = 0u; t < ${T}; t++) { s += pr[(h * ${T} + t) * ${T} + to]; } return s / ${T}.;` : `return pr[(h * ${T} + ${given ? 'u32(c.last)' : kind === 'words' ? T - 1 : 0}) * ${T} + ${PRE} + to];`} }
+` : `fn gaze(h: u32, to: u32) -> f32 { if (c.sel >= 0) { return pr[(h * ${T} + u32(c.sel) + ${PRE}) * ${T} + ${PRE} + to]; } ${mean ? `var s = 0.; for (var t = ${PRE}u; t < ${T}; t++) { s += pr[(h * ${T} + t) * ${T} + ${PRE} + to]; } return s / ${T - PRE}.;` : `return pr[(h * ${T} + ${given ? 'u32(c.last)' : T - 1}) * ${T} + ${PRE} + to];`} }
 `;
   const readHeads = compute(READ + GAZE + `
 @group(0) @binding(2) var<storage, read> pr: ${PR}; @group(0) @binding(3) var<storage, read_write> o: array<f32>; ${bindTime(4)}
@@ -118,7 +118,7 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) t: vec2<f32>, @location
     E, kind, lift: 0, xA, xN, blocks: BLOCKS, heads: HEADS, cells: M, end: XEND, size: PATCHES, grid: G, onDone: () => {},
     onPick: () => {}, onProbe: () => {}, onInput: () => {},
     // what is on show; the page changes these
-    layers: new Set(), parts: [true, true], patch: -1, hover: null, pin: null, wired: false, peek: false, slow: false, mouse: null, stand: undefined, moment: 0, frame: 0, compare: false, based: false, cutNo: 0,
+    layers: new Set(), parts: [true, true], patch: -1, hover: null, pin: null, wired: false, peek: false, slow: false, mouse: null, stand: undefined, average: time && T > PATCHES ? 'this moment' : mean ? 'the whole photo' : null, moment: 0, frame: 0, compare: false, based: false, cutNo: 0,
     stop() { queue = []; net.sub = net.upTo = 0; net.out = done = false; },
     dot: (i) => { const l = Math.floor(i / B), k = i % B; return k < A ? { l, mode: 2, at: Math.floor(k / PATCHES), dot: i } : { l, mode: 1, at: k - A, dot: i }; },
     place(d) { const s = sheets[Math.floor(d.dot / B) * 2 + (d.mode === 1 ? 1 : 0)]; if (d.mode === 1) return [0, 1, 2].map((k) => pos[d.dot * 4 + k] + s[k]); const c = (d.l * B + d.at * PATCHES) * 4; return [pos[c] + s[0], pos[c + 1] + s[1] - (G / 2 - .5) * ap, pos[c + 2] + s[2] + (G / 2 - .5) * ap]; },

@@ -2,8 +2,8 @@
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
 import { wake, still } from './rest.js?v=1';
 import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=3';
-import { createNetwork } from './network.js?v=20';
-import { createNets } from './nets.js?v=16';
+import { createNetwork } from './network.js?v=22';
+import { createNets } from './nets.js?v=18';
 import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=3';
 import { createTabs, keys } from './tabs.js?v=6';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.3e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
