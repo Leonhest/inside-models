@@ -1,7 +1,7 @@
 // One or more networks above each other, the same on every page. Point at a dot: the photo shows where it fires or looks. Click: it stays.
 import { $, button, press, count, stage } from './stage.js?v=18';
-import { HI, WI } from './network.js?v=25';
-import { createCuts } from './cuts.js?v=9';
+import { HI, WI } from './network.js?v=26';
+import { createCuts } from './cuts.js?v=10';
 import { cross } from './switch.js?v=3';
 import { wake } from './rest.js?v=1';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), STEP = 3.75;
@@ -34,7 +34,7 @@ export function createNets(device, format, nets, { info, main = nets[0], mid = [
   const N = { s, netEls, picked, list, single, only, pin, isolate, title, panel,
     hint() { const n = nets.find((n) => n.hover), d = n?.hover, h = gazing(); return !d && h ? 'Bright: where this square collects from, through this head.' : d ? `${title(n, d)}. ${d.mode !== 1 && n.average && !(n.patch >= 0) ? `Bright: where it collects from, on average over ${n.average}.` : LIT[words.includes(n) ? 'word' : 'photo'][d.mode === 1 ? 0 : 1]}` : null; },
     // what the photo shows: the dot under the pointer first, then the chosen patch, then the dot that was kept
-    veil(patch, like) { const h = sees.find((n) => n.hover); if (h) return h.probe; if (patch >= 0) return gazing()?.probe ?? like; return sees.find((n) => n.pin)?.probe ?? cuts?.veil() ?? null; }, cutText: () => cuts?.text() ?? null,
+    veil(patch, like) { const h = sees.find((n) => n.hover); if (h) return h.probe; if (patch >= 0) return gazing()?.probe ?? like; return sees.find((n) => n.pin)?.probe ?? cuts?.veil() ?? null; }, cutText: () => cuts?.text() ?? null, get cuts() { return cuts; },
     arrow(d) { const l = single(), to = clamp(l < 0 ? (d > 0 ? 0 : LAST - 1) : l + d, 0, LAST - 1); if (to !== l) isolate(to); },
     escape() { if (picked()) pin(null); else if (only().size) isolate(null); },
     // one frame. job(n): { key, live, feed, done } for a network that has something to do

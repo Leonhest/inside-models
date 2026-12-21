@@ -1,5 +1,5 @@
 // The network view. Every dot is one attention value or one neuron, read straight from the running model on the GPU.
-import { createEngine, KINDS, O } from './engine.js?v=8';
+import { createEngine, KINDS, O } from './engine.js?v=9';
 export const HI = 3, WI = 4, GAP = 0.62;
 export const xA = (l) => 2.1 + l * 1.5, xN = (l) => xA(l) + GAP, XEND = xN(11) + 1.7;
 const SHOW = 1024;

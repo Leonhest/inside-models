@@ -14,7 +14,7 @@ The model files (6.2 GB) are not in git. The page fetches what it needs, one mod
 ## DINOv3
 
 - **Network**: DINOv3 ViT-B/16 running live on the GPU. Every attention value and all 36 864 neurons are dots.
-- **Grouping**: the photo's 16 384 patches as dots, regrouping over the 12 blocks.
+- **Grouping**: the photo's 16 384 patches as dots, regrouping over the 12 blocks. Your own photo, a camera picture, or any photo with parts of the model switched off is grouped live with 4 096 patches: `js/bigrun.js` runs the model at 1024 px on the GPU, `js/groupwork.js` arranges the dots (UMAP) in a worker, about 7 s together on an M5. The groceries go through one by one at 256 px, like in the ready grouping (and a dot is 2 x 2 patches), and each block starts from the normal picture's places at its real size, so that one neuron off looks like nothing off.
 
 | File | What it does |
 | --- | --- |
@@ -42,6 +42,7 @@ Eight models look at pictures. Their pages share the layout, the photos and the 
 | `js/stage.js` | menu, camera, draw loop; places the scene in the free part of the window (`SHAPE` holds the size of each scene) |
 | `js/photo.js` | the photo: sources, moving, zooming, Cover, pointing at patches, "what belongs with this patch" |
 | `js/tabs.js`, `js/groups.js` | the tabs Network, Grouping, Groceries |
+| `js/livegroups.js`, `js/bigrun.js`, `js/groupwork.js` | DINOv3's live grouping |
 | `js/nets.js` | pointing, keeping, isolating and connections for DINOv3, SigLIP 2, Qwen search, I-JEPA and V-JEPA 2 |
 
 Rules: pointing at a dot shows at once in the photo where it fires or looks. A click keeps it, also while the pointer stays. Pointing at a patch shows what belongs with it, and the network shows what that patch fires. Arrows step through the blocks, Escape clears. The tab and the photo follow to the next model (`#groups-moon` in the address).

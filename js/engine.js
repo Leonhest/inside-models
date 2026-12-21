@@ -12,13 +12,13 @@ export const KINDS = {
 
 // place of each weight inside a block's file, in vec4 units (see tools/live_weights.py)
 export const O = {}; { let at = 0; for (const [n, s] of [['n1w', W], ['n1b', W], ['qw', W * W], ['qb', W], ['kw', W * W], ['vw', W * W], ['vb', W], ['ow', W * W], ['ob', W], ['s1', W], ['n2w', W], ['n2b', W], ['uw', W * M], ['ub', M], ['dw', W * M], ['db', W], ['s2', W]]) { O[n] = at / 4; at += s; } O.kb = at / 4; }
-const EO = { dino: { w: 0, b: W * W / 4, cls: (W * W + W) / 4, nw: (W * W + W * 6) / 4, nb: (W * W + W * 7) / 4 } };
+export const EO = { dino: { w: 0, b: W * W / 4, cls: (W * W + W) / 4, nw: (W * W + W * 6) / 4, nb: (W * W + W * 7) / 4 } };
 { let at = 0; const put = (list) => { const o = {}; at = 0; for (const [n, s] of list) { o[n] = at / 4; at += s; } return o; }, sq = W * W;
   EO.eyes = put([['w', sq], ['b', W], ['pos', 196 * W], ['nw', W], ['nb', W], ['hk', sq], ['hkb', W], ['hv', sq], ['hvb', W], ['ho', sq], ['hob', W], ['hnw', W], ['hnb', W], ['hu', W * M], ['hub', M], ['hd', W * M], ['hdb', W], ['ask', W]]);
   EO.words = put([['pos', 64 * W], ['nw', W], ['nb', W], ['hw', sq], ['hb', W]]); }
 
 const HEAD = 'enable f16;\n';
-const LINEAR = (K) => HEAD + `
+export const LINEAR = (K) => HEAD + `
 @group(0) @binding(0) var<storage, read> w: array<vec4<f16>>;
 @group(0) @binding(1) var<storage, read> x: array<vec4<f16>>;
 @group(0) @binding(2) var<storage, read_write> y: array<vec4<f16>>;
@@ -36,7 +36,7 @@ fn act(a: vec4<f32>) -> vec4<f16> { if (TANH) { return vec4<f16>(.5 * a * (1. + 
   y[YO + t * OUT / 4 + g.x] = act(a); y[YO + (t + 1) * OUT / 4 + g.x] = act(b); y[YO + (t + 2) * OUT / 4 + g.x] = act(c); y[YO + (t + 3) * OUT / 4 + g.x] = act(d);
 }`;
 // next = x + o * scale (when ADD), then layer norm of it into n
-const NORM = (K) => HEAD + `
+export const NORM = (K) => HEAD + `
 @group(0) @binding(0) var<storage, read> w: array<vec4<f16>>;
 @group(0) @binding(1) var<storage, read> x: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read> o: array<vec4<f16>>;
@@ -74,7 +74,7 @@ const ATTN = (K) => HEAD + `
 }`;
 
 // switching parts off: what a head or a neuron says is multiplied by 0. The constant that each layer adds to every token (its bias) stays, so a layer that is off is the same as all its heads or neurons off
-const MUTE = () => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> y: array<vec4<f16>>; override C: u32;
+export const MUTE = () => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> y: array<vec4<f16>>; override C: u32;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x < C) { y[g.y * C + g.x] *= k[g.x]; } }`;
 const HUSH = (K) => HEAD + `@group(0) @binding(0) var<storage, read> k: array<vec4<f16>>; @group(0) @binding(1) var<storage, read_write> p: array<f32>;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) { if (g.x < ${K.T * K.T} && k[g.y * 16].x == 0.) { p[g.y * ${K.T * K.T} + g.x] = 0.; } }`;
@@ -171,7 +171,7 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
         put(P.attn, [muteA, bind(muteA, { 0: h, 1: a }), 3, T], [hush, bind(hush, { 0: h, 1: prob }), Math.ceil(T * T / 64), HEADS]); put(P.up, [muteC, bind(muteC, { 0: c, 1: act }), 12, T]); cut[l] = { list: rest, h, c }; }
       if (was) { was.h.destroy(); was.c.destroy(); }
     },
-    get cuts() { return cut.some(Boolean); },
+    get cuts() { return cut.some(Boolean); }, off: (l) => cut[l],       // off: which heads and neurons of block l still speak, or nothing
     // the untouched run is kept, to compare with
     keep(enc) { same.old.forEach((b, l) => enc.copyBufferToBuffer(X[l + 1], 0, b, 0, b.size)); }, driftPass(pass) { run(pass, same.list); }, async drift() { return new Float32Array(await this.read(same.out)); },
     finalPass(pass) { run(pass, [finStep]); },

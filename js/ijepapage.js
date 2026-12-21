@@ -2,12 +2,12 @@
 import { $, press, choice, stop, nav, card } from './stage.js?v=18';
 import { wake, still } from './rest.js?v=1';
 import { createIJepa, N as ALL, GRID, SIDE, WIDE } from './ijepa.js?v=1';
-import { createNetwork } from './network.js?v=25';
-import { createNets } from './nets.js?v=21';
-import { createPhoto, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
-import { createTabs, keys } from './tabs.js?v=8';
+import { createNetwork } from './network.js?v=26';
+import { createNets } from './nets.js?v=22';
+import { createPhoto, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=5';
+import { createTabs, keys } from './tabs.js?v=12';
 import { live, offer, expose } from './saved.js?v=2';
-import { savedIJepa } from './savedmodels.js?v=3';
+import { savedIJepa } from './savedmodels.js?v=4';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let V, nets; try { V = !live ? await savedIJepa(device) : await createIJepa(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); nets = []; for (const k of ['eyes', 'guess']) nets.push(await createNetwork(device, format, null, k, 'assets/ijepa/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [eyes, guess] = nets;

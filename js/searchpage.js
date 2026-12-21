@@ -2,12 +2,12 @@
 import { $, button, press, stop, nav, card } from './stage.js?v=18';
 import { wake } from './rest.js?v=1';
 import { createEmbed, createWords, places, SIDE } from './embed.js?v=5';
-import { createNetwork } from './network.js?v=25';
-import { createNets } from './nets.js?v=21';
-import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=4';
-import { createTabs, keys } from './tabs.js?v=8';
+import { createNetwork } from './network.js?v=26';
+import { createNets } from './nets.js?v=22';
+import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=5';
+import { createTabs, keys } from './tabs.js?v=12';
 import { live, offer, expose } from './saved.js?v=2';
-import { savedSearch } from './savedmodels.js?v=3';
+import { savedSearch } from './savedmodels.js?v=4';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.4e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let nets, text, plain, vec; const D = 2048, file = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }), f16 = (b) => { const u = new Uint16Array(b), o = new Float32Array(u.length); for (let i = 0; i < u.length; i++) { const h = u[i], e = (h >> 10) & 31, m = h & 1023, g = h & 32768 ? -1 : 1; o[i] = e === 0 ? g * m * 2 ** -24 : g * (1 + m / 1024) * 2 ** (e - 15); } return o; };
 let E; const bar = (v) => $('#bar').style.setProperty('--p', `${v * 100}%`);

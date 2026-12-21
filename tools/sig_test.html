@@ -1,5 +1,5 @@
 <!doctype html><title>SigLIP 2, against PyTorch</title><pre id="o">running</pre><script type="module">
-import { createEngine, W } from '../js/engine.js?v=8'; import { createText } from '../js/gemma.js?v=1';
+import { createEngine, W } from '../js/engine.js?v=9'; import { createText } from '../js/gemma.js?v=1';
 const errs = [], a = await navigator.gpu.requestAdapter(), d = await a.requestDevice({ requiredFeatures: ['shader-f16'] }); d.onuncapturederror = (e) => errs.push(e.error.message.slice(0, 600));
 const A = '../assets/sig/', J = await fetch(A + 'test.json').then((r) => r.json()), hid = new Float32Array(await fetch(A + 'test_hidden.bin').then((r) => r.arrayBuffer())), far = (x, y) => { let p = 0, q = 0; y.forEach((t, i) => { p += (x[i] - t) ** 2; q += t * t; }); return +Math.sqrt(p / q).toPrecision(3); }, dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0), res = {};
 const pass = (f) => { const e = d.createCommandEncoder(), p = e.beginComputePass(); f(p); p.end(); d.queue.submit([e.finish()]); };
