@@ -1,5 +1,5 @@
 // The words half of SigLIP 2: cuts text into pieces the way Gemma does, and fetches the numbers for just those pieces.
-import { file } from './files.js?v=1';
+import { file } from './files.js?v=2';
 export async function createText(base = 'assets/sig/words/') {
   const list = await fetch(base + 'vocab.json').then((r) => r.json()), id = new Map(list.map((w, i) => [w, i])), parts = new Map(), utf = new TextEncoder();
   const cut = (text) => { let p = [...text.replaceAll(' ', '▁')]; for (;;) { let best = Infinity, at = -1; for (let i = 0; i + 1 < p.length; i++) { const r = id.get(p[i] + p[i + 1]); if (r < best) { best = r; at = i; } } if (at < 0) break; p.splice(at, 2, p[at] + p[at + 1]); } return p.flatMap((w) => id.has(w) ? [id.get(w)] : [...utf.encode(w)].map((b) => id.get(`<0x${b.toString(16).toUpperCase().padStart(2, '0')}>`))); };

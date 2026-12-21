@@ -1,6 +1,6 @@
 // A neural cellular automaton on WebGPU. 80 x 80 cells with 16 numbers each; every step each cell reads its
 // 3 x 3 neighbourhood and one small network (48 -> 128 -> 16), the same for all cells, says how it changes.
-import { file } from './files.js?v=1';
+import { file } from './files.js?v=2';
 export const G = 80, CH = 16, HID = 128, CELLS = G * G, SHEETS = 14;      // sheets: picture, alive, 12 hidden
 export const SP = .05, GAP = .95, SIDE = G * SP;
 export const sheetX = (s) => (s === 0 ? -.75 : (s - 1) * GAP + .75);

@@ -2,7 +2,7 @@
 // after every block, each patch as a unit vector, and the patches most like it. Parts that are switched off stay off here too.
 // A photo goes through whole at 1024 px. The 64 groceries go through one by one at 256 px, as in the ready grouping and in the store, and a dot is 2 x 2 patches.
 // Patches of pure black around the products are left out.
-import { LINEAR, NORM, MUTE, EO, O, W, M, BLOCKS } from './engine.js?v=10';
+import { LINEAR, NORM, MUTE, EO, O, W, M, BLOCKS } from './engine.js?v=11';
 export const SIDE = 64, NEAR = 39; const N = SIDE * SIDE, PRE = 5, HEAD = 'enable f16;\n';
 // SQ: patches along one side of a picture, TT: its tokens, HOLD: pictures at once, ROUNDS: how often until all are through
 const shape = (tiles) => { const SQ = tiles ? 16 : SIDE, TT = SQ * SQ + PRE, HOLD = tiles ? 16 : 1, T = TT * HOLD, R = Math.ceil(T / 16) * 16; return { tiles, SQ, TT, HOLD, T, R, ROUNDS: tiles ? 4 : 1, YO: R * W / 4, eps: 1e-5 }; };

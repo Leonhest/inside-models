@@ -44,7 +44,7 @@ Eight models look at pictures. Their pages share the layout, the photos and the 
 | `js/tabs.js`, `js/groups.js` | the tabs Network, Grouping, Groceries |
 | `js/livegroups.js`, `js/bigrun.js`, `js/groupwork.js` | DINOv3's live grouping |
 | `js/nets.js` | pointing, keeping, isolating and connections for DINOv3, SigLIP 2, Qwen search, I-JEPA and V-JEPA 2 |
-| `js/links.js` | DINOv3's connections, heads included |
+| `js/files.js` | downloads with retries; `piece()` fetches one part of a file (a byte range), as the connections need |
 | `js/picture.js` | loads a photo, and asks again when the download freezes |
 
 Rules: pointing at a dot shows at once in the photo where it fires or looks. A click keeps it, also while the pointer stays. Pointing at a patch shows what belongs with it, and the network shows what that patch fires. Arrows step through the blocks, Escape clears. The tab and the photo follow to the next model (`#groups-moon` in the address).
@@ -57,7 +57,13 @@ Rules: pointing at a dot shows at once in the photo where it fires or looks. A c
 
 DINOv3 and SigLIP 2 (`js/cuts.js`, engine part in `js/engine.js`): switch off a neuron, a head, a block's attention or neuron layer, both, or a random share of the neurons, and the model runs without them. A neuron or head that is off says 0; a layer that is off has all its heads or neurons at 0, and a block both. The constant that a layer adds to every patch (its bias) stays. The untouched model runs on the same photo, so every dot can show what changed. The bars show how alike the patches are to the untouched model after each block (cosine, after the model's last norm). With the camera on there is no comparison. Checked against PyTorch with a block, an attention layer, a neuron layer, eight heads and 30 % of the neurons off: 0.1 % apart, the same as with nothing off.
 
-Connections in DINOv3 (`js/links.js`): how much of what one head or neuron writes, another reads, straight from the weights and through the layer norm. A head writes 64 columns and reads through its queries, keys and values, so its number is the size of that whole product. Incoming ones count times how much the earlier part usually says (`USUAL` for the heads). It is the direct route only, and the same for every photo. Tested by switching off one head at a time in PyTorch and measuring the change: rank agreement about 0.6 with the usual size, 0.3 with the weights alone. The 24 strongest neurons and 8 strongest heads are drawn on each side.
+Connections, the same rule on every transformer page (`tools/links.py`, worked out once from the weights; one `links.bin` per network, next to its `range.bin`, fetched 192 bytes at a time): how much of what one head or neuron writes, another reads, through the layer norm. A neuron writes its column of the down weights times how far it moves off zero when it fires; a head writes through its output weights times how much it usually says (`tools/heads_usual.py`, a few photos, captions or clips). Readers: a neuron through its up (and gate) rows, a head through its queries, keys, values (and gate). It is the direct route only, and the same for every photo. Checked on DINOv3 by switching off one head at a time in PyTorch: the order of the heads that matter for a neuron agrees with the real change at 0.50 (0.25 from the weights alone). The 24 strongest neurons and 8 strongest heads are kept each way.
+
+    DEV=cpu .venv/bin/python tools/links.py dino                 # seconds on the Mac
+    GPU=1 python tools/heads_usual.py NAMES && python tools/links.py NAMES    # the big ones on a graphics machine (minutes); Qwen also needs tools/links_usual.py first
+    python3 tools/links_check.py FILE NEURONS HEADS              # nothing points the wrong way, lists are full
+
+ResNet and AlexNet: the features of the block before that feed one most and those of the next block it feeds most, from the weights alone (for ResNet the three layers of each block multiplied through, plus the shortcut), worked out in the page.
 
 ## Growing cells and Flow matching
 
@@ -86,13 +92,13 @@ The first filters are drawn as they are. For the neurons and names of blocks 6 t
 
 `sees.html` (`js/seespage.js`, `js/sees.js` draws, `js/vlm.js` is the model, `js/words.js` cuts text into pieces): Qwen3.5-0.8B answering questions about a photo, live on the GPU with 8-bit weights. `?test` compares it with PyTorch, as does `tools/vlm_test.html`. Model: `Qwen/Qwen3.5-0.8B` in `.local/qwen35/` (1.75 GB, Apache 2.0).
 
-    .venv/bin/python tools/vlm_export.py          # weights, wall colours and reference numbers -> assets/vlm (890 MB)
+    .venv/bin/python tools/vlm_export.py          # weights and reference numbers -> assets/vlm (890 MB)
 
 "What made it say this?" hides 49 pieces of the photo one by one and reads the same answer again. It is a measurement, unlike attention, which often points somewhere else. The word for a patch is the nearest plain word in our alphabet to that patch's numbers after 8, 12, 15, 18 and 22 layers.
 
 Selecting: a neuron (eyes or language), a piece of the photo, a looking wall or a memory sheet stays selected until cleared. What each shows:
 
-- Neuron: every piece of the photo and every answer word that fires it; the plain words it pushes for (only when they stand more than 6 standard deviations out); connections = what one neuron writes times what opens the other (norm included), incoming ones times how hard the earlier neuron fired for this word.
+- Neuron: every piece of the photo and every answer word that fires it; the plain words it pushes for (only when they stand more than 6 standard deviations out); connections by the rule above, for neurons and heads, in the saved run too.
 - Piece of the photo: the eyes run again and keep its attention, head by head, and its neurons; in the language part its neurons and the six looking layers. Memory stays dark: what one piece changed there is not kept.
 - The gold words above the language part: the closest word to the model's state after that layer, read with its own output layer. Early layers often give nonsense; after layer 24 it is the answer itself.
 
@@ -116,7 +122,7 @@ Nearest crop is the same product: Qwen 64 of 64, DINOv3 61, SigLIP 2 60. A word 
 
 ### Without the download
 
-`search.html`, `siglip.html`, `ijepa.html`, `video.html` and `sees.html` open on a saved run of the model: the ready photos (one view of each product), clips, words and settings, a few MB at a time. `?live` loads the real model, for your own photos, videos, words and questions, and for covering, switching off and connections.
+`search.html`, `siglip.html`, `ijepa.html`, `video.html` and `sees.html` open on a saved run of the model: the ready photos (one view of each product), clips, words and settings, a few MB at a time. `?live` loads the real model, for your own photos, videos, words and questions, and for covering and switching off. Connections work in both.
 
 `index.html` runs DINOv3 live, but on a graphics card without 16-bit numbers (`shader-f16`) it opens on a saved run instead; `?saved` shows that anywhere.
 

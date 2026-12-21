@@ -1,9 +1,9 @@
 // The saved runs, each with the calls its page makes to the real engine (js/embed.js, js/engine.js, js/ijepa.js, js/video.js). See js/saved.js
-import { KINDS as KINDS1 } from './engine.js?v=10';
-import { KINDS2 } from './embed.js?v=6';
-import { KINDS3, N as CLIP, CELLS, MOMENTS } from './video.js?v=4';
-import { KINDS4, WIDE, N as ALL } from './ijepa.js?v=2';
-import { savedNet, early, take, pour, rowsOf, halves } from './saved.js?v=14';
+import { KINDS as KINDS1 } from './engine.js?v=11';
+import { KINDS2 } from './embed.js?v=8';
+import { KINDS3, N as CLIP, CELLS, MOMENTS } from './video.js?v=6';
+import { KINDS4, WIDE, N as ALL } from './ijepa.js?v=4';
+import { savedNet, early, take, pour, rowsOf, halves } from './saved.js?v=16';
 const json = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
 
 export async function savedSearch(device) {
@@ -17,7 +17,7 @@ export async function savedSearch(device) {
 }
 
 export async function savedSiglip(device) {
-  const DIR = 'assets/sig/saved/', W = 768, url = (name, kind) => `${DIR}${name}_${kind}.bin`, words = await json(DIR + 'words.json'), eyes = savedNet(device, 'eyes', { ...KINDS1.eyes, HEADS: 12, M: 3072, BLOCKS: 12, W, mean: 1 }, { slot: 'assets/sig/slot.bin', tail: (196 * 2 + 1) * W * 2 }), wordy = savedNet(device, 'words', { ...KINDS1.words, HEADS: 12, M: 3072, BLOCKS: 12, W }, { slot: 'assets/sig/words/slot.bin', tail: W * 4 });
+  const DIR = 'assets/sig/saved/', W = 768, url = (name, kind) => `${DIR}${name}_${kind}.bin`, words = await json(DIR + 'words.json'), eyes = savedNet(device, 'eyes', { ...KINDS1.eyes, HEADS: 12, M: 3072, BLOCKS: 12, W, mean: 1 }, { slot: 'assets/sig/slot.bin', links: 'assets/sig/links.bin', tail: (196 * 2 + 1) * W * 2 }), wordy = savedNet(device, 'words', { ...KINDS1.words, HEADS: 12, M: 3072, BLOCKS: 12, W }, { slot: 'assets/sig/words/slot.bin', links: 'assets/sig/words/links.bin', tail: W * 4 });
   for (const n of [eyes, wordy]) { n.floats = halves; n.get = (name) => n.load(url(name, n.kind)); } wordy.last = 63;
   // what follows the levels: each patch's numbers, each patch as if it were the whole photo, the whole photo
   eyes.rows = async () => halves(eyes.tail, 0, 196 * W); eyes.sum = async () => { const w = halves(eyes.tail, 196 * W * 2, 196 * W); return { where: Array.from({ length: 196 }, (_, j) => w.subarray(j * W, j * W + W)), pool: halves(eyes.tail, 196 * 2 * W * 2, W) }; };

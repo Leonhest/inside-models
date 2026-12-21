@@ -23,6 +23,16 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
+        span = self.headers.get('Range', '')
+        if span.startswith('bytes=') and path.endswith('.bin') and os.path.exists('.' + path):  # a piece of a file, as js/files.js piece() asks for
+            a, b = (int(x) for x in span[6:].split('-')); size = os.path.getsize('.' + path); b = min(b, size - 1)
+            with open('.' + path, 'rb') as f: f.seek(a); body = f.read(b - a + 1)
+            self.send_response(206)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Range', f'bytes {a}-{b}/{size}')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
         super().do_GET()
 
     def end_headers(self):

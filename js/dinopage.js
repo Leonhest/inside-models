@@ -2,13 +2,13 @@
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=30';
 import { own as mine } from './own.js';
 import { wake } from './rest.js?v=1';
-import { createNetwork } from './network.js?v=30';
-import { createNets } from './nets.js?v=39';
+import { createNetwork } from './network.js?v=33';
+import { createNets } from './nets.js?v=42';
 import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=18';
-import { createLiveGroups } from './livegroups.js?v=21';
+import { createLiveGroups } from './livegroups.js?v=22';
 import { createTabs, keys } from './tabs.js?v=26';
-import { expose } from './saved.js?v=14';
-import { savedDino } from './savedmodels.js?v=17';
+import { expose } from './saved.js?v=16';
+import { savedDino } from './savedmodels.js?v=20';
 // a graphics card without 16-bit numbers cannot run it: then the page shows a saved run. ?saved shows it anywhere
 let saved = new URLSearchParams(location.search).has('saved'); nav(); const device = await card((a) => { saved ||= !a.features.has('shader-f16'); if (saved) $('#msg').textContent = 'Loading'; return saved ? {} : { requiredFeatures: ['shader-f16'] }; }), own = saved ? null : mine, format = navigator.gpu.getPreferredCanvasFormat();
 const bar = (v) => $('#bar').style.setProperty('--p', `${v * 100}%`); let net; try { net = await createNetwork(device, format, bar, 'dino', 'assets/live/', saved ? savedDino(device) : null); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
@@ -29,7 +29,7 @@ async function settled() { if (saved) { like = belongs(net.E.rows(), 768); paint
 
 // ------------------------------------------------------------ the original, or the one trained further
 let model = 'original', ran = 'original', turn = Promise.resolve(); const trained = () => model !== 'original';
-const setModel = choice($('#models'), [['original', 'Original'], ...(own ? [[own.key, own.label]] : [])], (m) => { model = m; tuned(); tabs.reload(); turn = turn.then(async () => { const goal = model; if (goal === ran) return; await net.model(goal === 'original' ? null : own.weights, own?.usual && goal !== 'original' ? own.usual : null); ran = goal; like = null; stamp++; wake(); }).catch((e) => { console.error(e); model = ran; setModel(model); tuned(); $('#hint').textContent = 'That model did not load. Try again.'; }); });
+const setModel = choice($('#models'), [['original', 'Original'], ...(own ? [[own.key, own.label]] : [])], (m) => { model = m; tuned(); tabs.reload(); turn = turn.then(async () => { const goal = model; if (goal === ran) return; await net.model(goal === 'original' ? null : own.weights, goal === 'original' ? null : own.links); ran = goal; like = null; stamp++; wake(); }).catch((e) => { console.error(e); model = ran; setModel(model); tuned(); $('#hint').textContent = 'That model did not load. Try again.'; }); });
 const tuned = () => { $('#tuned').textContent = trained() ? own.about : ''; }; setModel(model); $('#model').hidden = !own;
 const tabs = createTabs(s, device, format, { name: 'DINOv3', dir: (k) => { setTimeout(tuned, 0); return k === 'groceries' && trained() ? own.groceries : k; }, shelf: () => (trained() ? own.key : 'dino'), photo: () => P.source, pick: (k) => P.use(k, undefined, true), onView: () => tuned(),
   live: saved ? null : { groups: createLiveGroups(net.E, { key: () => [model, N.cuts.any() ? `${net.cutNo}` : ''], ready: () => turn.then(() => N.cuts.ready()) }), off: () => (N.cuts.any() ? N.cuts.list() : ''), same: (k) => !trained() || k === 'groceries', hold() { if (P.live) P.snap(); } },

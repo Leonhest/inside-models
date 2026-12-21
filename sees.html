@@ -7,24 +7,25 @@
 <meta name="description" content="Qwen3.5 looks at a photo and answers your question, live on your GPU. See every step inside.">
 <meta name="theme-color" content="#060708">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=41">
+<link rel="stylesheet" href="css/app.css?v=43">
 <link rel="preconnect" href="https://inside-models.leon-hesthaug.workers.dev" crossorigin>
-<link rel="modulepreload" href="js/seespage.js?v=39">
+<link rel="modulepreload" href="js/seespage.js?v=55">
 <link rel="modulepreload" href="js/stage.js?v=30">
 <link rel="modulepreload" href="js/space.js?v=2">
 <link rel="modulepreload" href="js/rig.js?v=10">
 <link rel="modulepreload" href="js/rest.js?v=1">
 <link rel="modulepreload" href="js/switch.js?v=15">
-<link rel="modulepreload" href="js/vlm.js?v=9">
-<link rel="modulepreload" href="js/files.js?v=1">
+<link rel="modulepreload" href="js/files.js?v=2">
+<link rel="modulepreload" href="js/vlm.js?v=12">
 <link rel="modulepreload" href="js/words.js?v=1">
-<link rel="modulepreload" href="js/sees.js?v=10">
+<link rel="modulepreload" href="js/sees.js?v=21">
+<link rel="modulepreload" href="js/dots.js?v=1">
 <link rel="modulepreload" href="js/photo.js?v=18">
 <link rel="modulepreload" href="js/picture.js?v=1">
 <link rel="modulepreload" href="js/tabs.js?v=26">
 <link rel="modulepreload" href="js/groups.js?v=6">
-<link rel="modulepreload" href="js/saved.js?v=14">
-<link rel="modulepreload" href="js/savedqwen.js?v=14">
+<link rel="modulepreload" href="js/saved.js?v=16">
+<link rel="modulepreload" href="js/savedqwen.js?v=26">
 </head>
 <body class="loading model sees" data-view="network">
 <canvas id="gl" tabindex="0" aria-label="3D view. Point at a dot to see what it is, drag to turn, right-drag to move, scroll to zoom."></canvas>
@@ -41,8 +42,8 @@
 </header>
 
 <section id="left">
-  <div class="net" id="pick" hidden><b></b><p></p><div class="chips tight" id="heads"></div><div class="chips" id="tools"></div></div>
-  <div class="net" id="only"><span class="lab" title="Shift-click to add more, arrow keys to step">Block</span><div class="chips tight" id="eyeLayers"></div><div class="chips tight" id="textLayers"></div></div>
+  <div class="net" id="pick" hidden><b></b><p></p><div class="chips" id="tools"></div></div>
+  <div class="net" id="only"><span class="lab" title="Shift-click to add more, arrow keys to step">Block</span><div class="chips tight" id="allLayers"></div><div class="chips tight" id="eyeLayers"></div><div class="chips tight" id="textLayers"></div></div>
   <div><span class="lab" title="Drag to turn, right-drag to move, scroll to zoom, double-click to fly there, or use WASD and QE">Camera</span><div class="chips" id="cams"></div></div>
 </section>
 
@@ -59,6 +60,6 @@
   </div>
 </section>
 <footer>Qwen3.5-0.8B in 8 bits, Alibaba · it is small and often wrong · photos: NASA and Smart-Checkout · <a href="https://github.com/Leonhest/inside-models">Code and licences</a></footer>
-<script type="module" src="js/seespage.js?v=39"></script>
+<script type="module" src="js/seespage.js?v=55"></script>
 </body>
 </html>

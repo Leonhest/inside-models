@@ -1,5 +1,5 @@
 // Flow matching on WebGPU. 16 384 dots start as noise (x, y, red, green, blue); one network says, again and again, which way each should move.
-import { file } from './files.js?v=1';
+import { file } from './files.js?v=2';
 export const N = 16384, WID = 384, FREQ = 128, MID = 4, MAXT = 64, LONG = 10, THREADS = 4096; const IN = FREQ * 2 + 5 + 16 + 4, INP = Math.ceil(IN / 4) * 4;
 const U_ = `struct U { t: f32, dt: f32, kind: u32, step: u32 };`;
 const FEAT = `${U_} @group(0) @binding(0) var<uniform> u: U; @group(0) @binding(1) var<storage, read> fr: array<vec2<f32>>; @group(0) @binding(2) var<storage, read> path: array<f32>; @group(0) @binding(3) var<storage, read_write> o: array<f32>;

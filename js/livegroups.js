@@ -1,5 +1,5 @@
 // Grouping worked out here and now: any photo, with the model as it is, also with parts of it switched off. 64 x 64 patches instead of the 128 x 128 of the ready ones.
-import { createBigRun, SIDE, NEAR } from './bigrun.js?v=6';
+import { createBigRun, SIDE, NEAR } from './bigrun.js?v=7';
 import { flat } from './photo.js?v=18';
 // key(): [which model it is, what is off or '' for nothing]. ready(): resolves when the engine has caught up with that
 // a dot is linked to its closest 10: a quarter of the 40 in the ready groupings, as there are a quarter of the dots

@@ -11,6 +11,8 @@ async function once(url, seen) {
   } finally { clearTimeout(t); }
 }
 export async function file(url, seen) { for (let n = 1; ; n++) try { return await once(url, seen); } catch (e) { if (e.final || n === TRIES) throw e; await new Promise((ok) => setTimeout(ok, 300)); } }
+// n bytes of a file from byte at on, without the rest of it (asked for again when it fails)
+export async function piece(url, at, n) { for (let k = 1; ; k++) try { const r = await fetch(place(url), { headers: { Range: `bytes=${at}-${at + n - 1}` } }); if (!r.ok) throw Object.assign(new Error(`${url} ${r.status}`), { final: r.status < 500 }); const b = await r.arrayBuffer(); return r.status === 206 ? b : b.slice(at, at + n); } catch (e) { if (e.final || k === TRIES) throw e; await new Promise((ok) => setTimeout(ok, 300)); } }
 // use(buffer, i) is called for each as it arrives; progress goes from 0 to 1
 export async function files(list, use, progress = () => {}) {
   const part = new Float32Array(list.length); let next = 0; const tell = () => progress(part.reduce((a, b) => a + b, 0) / list.length);

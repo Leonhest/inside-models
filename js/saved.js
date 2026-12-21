@@ -1,6 +1,6 @@
 // A saved run of a large model: what every dot showed for the ready photos and words, so the page works without downloading the model.
 // Made by tools/saved_make.html. An engine here has the same shape as the real one, but it only hands out what was saved: js/network.js reads levels instead of raw numbers.
-import { file } from './files.js?v=1';
+import { file } from './files.js?v=2';
 import { $, button } from './stage.js?v=30';
 export const live = new URLSearchParams(location.search).has('live');
 // the way over to the real model, with its size on it
@@ -21,9 +21,9 @@ export const rowsOf = (b, from, rows, wide) => { const size = new Float32Array(b
 
 // one network. For each block: a level per neuron and patch, and one per head, place looked at and patch; each with one more for when no patch is chosen
 // a clip has several moments. There the one more is per moment, and a patch's looks are kept for its own moment only, in files of their own (detail)
-export function savedNet(device, kind, K, { slot, tail = 0 } = {}) {
+export function savedNet(device, kind, K, { slot, links, tail = 0 } = {}) {
   const S = GPUBufferUsage, buf = (n) => device.createBuffer({ size: n, usage: S.STORAGE | S.COPY_DST | S.COPY_SRC }), { P, M, HEADS, BLOCKS } = K, MO = K.time ? K.T / P : 1, each = () => Array.from({ length: BLOCKS }), n = (P * MO + MO) * M, h = HEADS * P * (MO > 1 ? MO : P + 1), one = HEADS * P * P, acts = each().map(() => buf(n)), probs = each().map(() => buf(h)), detail = MO > 1 ? each().map(() => buf(4 + one)) : null, fin = buf(P * MO * 12), none = () => {}; let job = 0;
-  const E = { saved: true, slot, device, kind, K, buf, acts, probs, detail, fin, last: 0, embedPass: none, blockPass: none, finalPass: none, tail: null,
+  const E = { saved: true, slot, links, device, kind, K, buf, acts, probs, detail, fin, last: 0, embedPass: none, blockPass: none, finalPass: none, tail: null,
     bind: (p, o) => device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: Object.entries(o).map(([binding, buffer]) => ({ binding: +binding, resource: { buffer } })) }),
     run(pass, steps) { for (const [p, g, x, y = 1] of steps) { pass.setPipeline(p); pass.setBindGroup(0, g); pass.dispatchWorkgroups(x, y); } },
     async read(b, bytes = b.size, from = 0) { const r = device.createBuffer({ size: bytes, usage: S.MAP_READ | S.COPY_DST }), e = device.createCommandEncoder(); e.copyBufferToBuffer(b, from, r, 0, bytes); device.queue.submit([e.finish()]); await r.mapAsync(GPUMapMode.READ); const d = r.getMappedRange().slice(0); r.destroy(); return d; },

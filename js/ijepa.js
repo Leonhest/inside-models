@@ -1,7 +1,7 @@
 // I-JEPA (ViT-H/14) written directly for WebGPU, 8 bits a number. Two parts: eyes (32 blocks on 16 x 16 patches, only the visible ones) and guess (12 blocks, fills in what was hidden).
-import { files as getAll } from './files.js?v=1';
-import { LIN8, NORM, num8 } from './embed.js?v=6';
-import { lookOf, KEEP, BLANK } from './video.js?v=4';
+import { files as getAll } from './files.js?v=2';
+import { LIN8, NORM } from './embed.js?v=8';
+import { lookOf, KEEP, BLANK } from './video.js?v=6';
 export const N = 256, GRID = 16, SIDE = 224, WIDE = 1280, KINDS4 = { eyes: { T: N, PRE: 0, P: N, G: GRID, HEADS: 16, M: 5120, BLOCKS: 32, W: WIDE, HV: 20, time: 1, mean: 1 }, guess: { T: N, PRE: 0, P: N, G: GRID, HEADS: 16, M: 1536, BLOCKS: 12, W: WIDE, HV: 6, time: 1, mean: 1 } };
 const LOOK = lookOf(N, 20), PE = 608, MOST = 2;           // MOST: billions of multiplications in one go, so the screen never waits long
 export async function createIJepa(device, base = 'assets/ijepa/', progress = () => {}) {
@@ -22,7 +22,7 @@ export async function createIJepa(device, base = 'assets/ijepa/', progress = () 
     const P = await all({ n1: pipe(NORM, { N: D, NW: t.n1, NB: t.n1_b }), qkv: lin(D, D * 3, t, 'qkv'), look: pipe(LOOK, { H, V }), kqk: pipe(KEEP, { S: q4 * 3, L: q4 * 2 }), o: lin(D, D, t, 'o'), n2: pipe(NORM, { N: D, ADD: 1, NW: t.n2, NB: t.n2_b }), up: lin(D, M, t, 'up', 2), ka: pipe(KEEP, { S: M / 4, L: M / 4 }), down: lin(M, D, t, 'down'), end: pipe(NORM, { N: D, ADD: 1, LN: 0 }) });
     const acts = ws.map(() => buf(N * M * 2)), qk = ws.map(() => buf(N * D * 4)), z = ws.map(() => buf(H * N * 8)), steps = ws.map((w, l) => { const x = X[l % 2], y = X[1 - l % 2]; return parts([step(P.n1, [w, x, none, mid, n], N, 1), LINS(P.qkv, D, D * 3, w, n, qkv), step(P.look, [qkv, a, z[l], mask], 1, N, N * N * D * 2.4 / 1e9), step(P.kqk, [qkv, qk[l], mask], Math.ceil(q4 / 32)), LINS(P.o, D, D, w, a, o), step(P.n2, [w, x, o, mid, n], N, 1), LINS(P.up, D, M, w, n, big), step(P.ka, [big, acts[l], mask], M / 256), LINS(P.down, M, D, w, big, o), step(P.end, [w, mid, o, y, n], N, 1)]); });
     return { device, kind, K, buf, run, acts, qk, z, X, fin: buf(F / 2), see: mask, weights: ws, wide: D, even: true, last: 0,
-      wires: num8('wr', 'a') + num8('rd', 'b') + `fn out_(d: u32, i: u32) -> f32 { return wr(${t.down}, ${t.down_s}, ${M}, d, i); } fn in_(j: u32, d: u32) -> f32 { return rd(${t.up}, ${t.up_s}, ${D}, j, d) * bitcast<f32>(b[${t.n2} + d / 4][d % 4]); }`,
+      
       bind: (p, o) => device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: Object.entries(o).map(([binding, buffer]) => ({ binding: +binding, resource: { buffer } })) }),
       async read(b, bytes = b.size, from = 0) { const r = device.createBuffer({ size: bytes, usage: S.MAP_READ | S.COPY_DST }), e = device.createCommandEncoder(); e.copyBufferToBuffer(b, from, r, 0, bytes); device.queue.submit([e.finish()]); await r.mapAsync(GPUMapMode.READ); const d = r.getMappedRange().slice(0); r.destroy(); return d; },
       // block l in parts; true when there is more of it

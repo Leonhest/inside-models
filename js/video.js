@@ -1,7 +1,7 @@
 // V-JEPA 2 (ViT-L) written directly for WebGPU, 8 bits a number. Three parts: watch (24 blocks, sees 16 pictures at once as 8 moments of 16 x 16 patches),
 // guess (12 blocks, fills in what was hidden) and decide (3 blocks and one last look, names the action). A clip is heavy, so every block is cut in small parts.
-import { files as getAll } from './files.js?v=1';
-import { LIN8, NORM, num8 } from './embed.js?v=6';
+import { files as getAll } from './files.js?v=2';
+import { LIN8, NORM } from './embed.js?v=8';
 export const N = 2048, MOMENTS = 8, GRID = 16, CELLS = 256, SIZE = 256, FRAMES = 16;
 export const KINDS3 = { watch: { T: N, PRE: 0, P: CELLS, G: GRID, HEADS: 16, M: 4096, BLOCKS: 24, W: 1024, HV: 16, time: 1, mean: 1 }, guess: { T: N, PRE: 0, P: CELLS, G: GRID, HEADS: 12, M: 1536, BLOCKS: 12, W: 1024, HV: 8, time: 1, mean: 1 }, decide: { T: N, PRE: 0, P: CELLS, G: GRID, HEADS: 16, M: 4096, BLOCKS: 3, W: 1024, HV: 16, time: 1, mean: 1 } };
 const B = (n, kind, t = 'vec4<f32>') => `@group(0) @binding(${n}) var<storage, ${kind}> `, RO = 'read', RW = 'read_write', U = `struct Run { rows: u32, off: u32 }; @group(1) @binding(0) var<uniform> u: Run;\n`, SIZES = `override H: u32; override V: u32;\n`;
@@ -48,7 +48,7 @@ export async function createVideo(device, base = 'assets/vid/', progress = () =>
     const turns = P.spin && angle(V), acts = ws.map(() => buf(N * M * 2)), qk = ws.map(() => buf(N * D * 4)), z = ws.map(() => buf(H * N * 8)), fin = kind === 'decide' ? buf(N * 2048) : buf(N * 2048), s = (p, b, x, y, cost = .02, seen = 1) => ({ p, g: bindOf(p, ...b), x, y, cost, seen });
     const steps = ws.map((w, l) => { const x = Y[l % 2], y = Y[1 - l % 2]; return [s(P.n1, [w, x, o, mid, n], CELLS, 1), LINS(P.qkv, D, D * 3, w, n, qkv), ...(turns ? [s(P.spin, [turns, qkv], 1, CELLS)] : []), s(P.look, [qkv, a, z[l], mask], 1, CELLS, CELLS * N * D * 2.4 / 1e9), s(P.kqk, [qkv, qk[l], mask], Math.ceil(q4 / 32), CELLS, .02, 0), LINS(P.o, D, D, w, a, o), s(P.n2, [w, x, o, mid, n], CELLS, 1), LINS(P.up, D, M, w, n, big), s(P.ka, [big, acts[l], mask], M / 256, CELLS, .02, 0), LINS(P.down, M, D, w, big, o), s(P.end, [w, mid, o, y, n], CELLS, 1)]; });
     const me = { device, kind, K, buf, run, acts, qk, z, fin, see: mask, weights: ws, wide: D, even: true, last: 0,
-      wires: num8('wr', 'a') + num8('rd', 'b') + `fn out_(d: u32, i: u32) -> f32 { return wr(${at.down}, ${at.down_s}, ${M}, d, i); } fn in_(j: u32, d: u32) -> f32 { return rd(${at.up}, ${at.up_s}, ${D}, j, d) * bitcast<f32>(b[${at.n2} + d / 4][d % 4]); }`,
+      
       bind: (p, o) => device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: Object.entries(o).map(([binding, buffer]) => ({ binding: +binding, resource: { buffer } })) }),
       async read(b, bytes = b.size, from = 0) { const r = device.createBuffer({ size: bytes, usage: S.MAP_READ | S.COPY_DST }), e = device.createCommandEncoder(); e.copyBufferToBuffer(b, from, r, 0, bytes); device.queue.submit([e.finish()]); await r.mapAsync(GPUMapMode.READ); const d = r.getMappedRange().slice(0); r.destroy(); return d; },
       // block l in parts; true when there is more of it

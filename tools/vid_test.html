@@ -1,5 +1,5 @@
 <!doctype html><title>V-JEPA 2, against PyTorch</title><pre id="o">running</pre><script type="module">
-import { createVideo } from '../js/video.js?v=4';
+import { createVideo } from '../js/video.js?v=6';
 const errs = [], a = await navigator.gpu.requestAdapter(), d = await a.requestDevice({ requiredFeatures: ['shader-f16'] }); d.onuncapturederror = (e) => errs.push(e.error.message.slice(0, 900));
 const A = '../assets/vid/', J = await fetch(A + 'test.json').then((r) => r.json()), bin = await fetch(A + 'test.bin').then((r) => r.arrayBuffer()), ref = (k) => new Float32Array(bin, J[k][0], J[k][1].reduce((x, y) => x * y)), far = (x, y) => { let p = 0, q = 0; for (let i = 0; i < y.length; i++) { p += (x[i] - y[i]) ** 2; q += y[i] ** 2; } return +Math.sqrt(p / q).toPrecision(3); }, res = { ms: {} };
 const pass = (f) => { const e = d.createCommandEncoder(), p = e.beginComputePass(); f(p); p.end(); d.queue.submit([e.finish()]); }, f32 = async (E, b) => new Float32Array(await E.read(b)), f16 = async (E, b) => new Float16Array(await E.read(b)), say = () => { document.querySelector('#o').textContent = JSON.stringify(res, null, 1); };
