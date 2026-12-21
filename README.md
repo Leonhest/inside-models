@@ -44,6 +44,7 @@ Eight models look at pictures. Their pages share the layout, the photos and the 
 | `js/tabs.js`, `js/groups.js` | the tabs Network, Grouping, Groceries |
 | `js/livegroups.js`, `js/bigrun.js`, `js/groupwork.js` | DINOv3's live grouping |
 | `js/nets.js` | pointing, keeping, isolating and connections for DINOv3, SigLIP 2, Qwen search, I-JEPA and V-JEPA 2 |
+| `js/links.js` | DINOv3's connections, heads included |
 
 Rules: pointing at a dot shows at once in the photo where it fires or looks. A click keeps it, also while the pointer stays. Pointing at a patch shows what belongs with it, and the network shows what that patch fires. Arrows step through the blocks, Escape clears. The tab and the photo follow to the next model (`#groups-moon` in the address).
 
@@ -54,6 +55,8 @@ Rules: pointing at a dot shows at once in the photo where it fires or looks. A c
 ## Switching parts off
 
 DINOv3 and SigLIP 2 (`js/cuts.js`, engine part in `js/engine.js`): switch off a neuron, a head, a block's attention or neuron layer, both, or a random share of the neurons, and the model runs without them. A neuron or head that is off says 0; a layer that is off has all its heads or neurons at 0, and a block both. The constant that a layer adds to every patch (its bias) stays. The untouched model runs on the same photo, so every dot can show what changed. The bars show how alike the patches are to the untouched model after each block (cosine, after the model's last norm). With the camera on there is no comparison. Checked against PyTorch with a block, an attention layer, a neuron layer, eight heads and 30 % of the neurons off: 0.1 % apart, the same as with nothing off.
+
+Connections in DINOv3 (`js/links.js`): how much of what one head or neuron writes, another reads, straight from the weights and through the layer norm. A head writes 64 columns and reads through its queries, keys and values, so its number is the size of that whole product. Incoming ones count times how much the earlier part usually says (`USUAL` for the heads). It is the direct route only, and the same for every photo. Tested by switching off one head at a time in PyTorch and measuring the change: rank agreement about 0.6 with the usual size, 0.3 with the weights alone. The 24 strongest neurons and 8 strongest heads are drawn on each side.
 
 ## Growing cells and Flow matching
 

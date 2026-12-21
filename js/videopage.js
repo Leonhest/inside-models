@@ -2,8 +2,8 @@
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
 import { wake, still } from './rest.js?v=1';
 import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=3';
-import { createNetwork } from './network.js?v=26';
-import { createNets } from './nets.js?v=22';
+import { createNetwork } from './network.js?v=29';
+import { createNets } from './nets.js?v=25';
 import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=5';
 import { createTabs, keys } from './tabs.js?v=12';
 import { live as real, offer, expose } from './saved.js?v=2';

@@ -2,8 +2,8 @@
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
 import { own } from './own.js';
 import { wake } from './rest.js?v=1';
-import { createNetwork } from './network.js?v=26';
-import { createNets } from './nets.js?v=22';
+import { createNetwork } from './network.js?v=29';
+import { createNets } from './nets.js?v=25';
 import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=5';
 import { createLiveGroups } from './livegroups.js?v=8';
 import { createTabs, keys } from './tabs.js?v=12';
@@ -26,7 +26,7 @@ async function settled() { const key = stamp, a = net.E.floats(await net.E.read(
 
 // ------------------------------------------------------------ the original, or the one trained further
 let model = 'original', ran = 'original', turn = Promise.resolve(); const trained = () => model !== 'original';
-const setModel = choice($('#models'), [['original', 'Original'], ...(own ? [[own.key, own.label]] : [])], (m) => { model = m; tuned(); tabs.reload(); turn = turn.then(async () => { const goal = model; if (goal === ran) return; await net.model(goal === 'original' ? null : own.weights); ran = goal; like = null; stamp++; wake(); }).catch((e) => { console.error(e); model = ran; setModel(model); tuned(); $('#hint').textContent = 'That model did not load. Try again.'; }); });
+const setModel = choice($('#models'), [['original', 'Original'], ...(own ? [[own.key, own.label]] : [])], (m) => { model = m; tuned(); tabs.reload(); turn = turn.then(async () => { const goal = model; if (goal === ran) return; await net.model(goal === 'original' ? null : own.weights, own?.usual && goal !== 'original' ? own.usual : null); ran = goal; like = null; stamp++; wake(); }).catch((e) => { console.error(e); model = ran; setModel(model); tuned(); $('#hint').textContent = 'That model did not load. Try again.'; }); });
 const tuned = () => { $('#tuned').textContent = trained() ? own.about : ''; }; setModel(model); $('#model').hidden = !own;
 const tabs = createTabs(s, device, format, { name: 'DINOv3', dir: (k) => { setTimeout(tuned, 0); return k === 'groceries' && trained() ? own.groceries : k; }, shelf: () => (trained() ? own.key : 'dino'), photo: () => P.source, pick: (k) => P.use(k, undefined, true), onView: () => tuned(),
   live: { groups: createLiveGroups(net.E, { key: () => [model, N.cuts.any() ? `${net.cutNo}` : ''], ready: () => turn.then(() => N.cuts.ready()) }), off: () => (N.cuts.any() ? N.cuts.list() : ''), same: (k) => !trained() || k === 'groceries', hold() { if (P.live) P.snap(); } },
