@@ -24,7 +24,7 @@ export async function card(limits) {
   const wants = limits?.(adapter); await agreed(); const device = await adapter.requestDevice(wants); device.onuncapturederror = (e) => console.error('GPU', e.error.message); device.lost.then((i) => { if (i.reason !== 'destroyed') fatal('The graphics card stopped. Reload the page.'); }); return device;
 }
 // how much room each scene takes, and how far its middle is from the camera's, all in heights of the camera's picture
-const SHAPE = { dino: [1.55, .52, -.015, -.04], siglip: [1.3, .66, .14, 0], ijepa: [1.3, .66, .14, 0], search: [1.25, .78, .2, -.02], sees: [1.5, .62, -.09, -.05], alexnet: [1.42, .6, -.064, -.03], resnet: [1.35, .68, -.1, .02], clip: [1, .74, -.015, -.03] }, CLOUD = [.8, .82, 0, -.04];
+const SHAPE = { dino: [1.55, .52, -.015, -.04], siglip: [1.32, .66, .01, 0], ijepa: [1.6, .66, -.08, 0], search: [1.25, .78, .2, -.02], sees: [1.5, .62, -.09, -.05], alexnet: [1.42, .6, -.064, -.03], resnet: [1.35, .68, -.1, .02], clip: [1, .74, -.015, -.03] }, CLOUD = [.8, .82, 0, -.04];
 export function stage(device, format, { poses, hover, click, focus, depth }) {
   const canvas = $('#gl'), ctx = canvas.getContext('webgpu'), ray = new THREE.Vector3(), v4 = new THREE.Vector4(), tags = [], shape = Object.entries(SHAPE).find(([k]) => document.body.classList.contains(k))?.[1]; let ms = null, dz = null, was = ''; ctx.configure({ device, format, alphaMode: 'opaque' });
   const s = { canvas, other: null, home: (k = 'angle') => s.rig.go((s.other?.poses ?? poses)(s)[k]), W: 1, H: 1, narrow: false, slow: false, mouse: null, rig: null, wide: () => (s.narrow ? 1.6 : shape ? 1 : Math.max(1, 1.72 / (s.W / s.H))),

@@ -1,5 +1,5 @@
 // V-JEPA 2: one part watches a clip of 16 pictures (8 moments), one guesses what was hidden, one names the action. The picture follows the clip as it plays.
-import { $, button, press, choice, stop, nav, card } from './stage.js?v=15';
+import { $, button, press, choice, stop, nav, card } from './stage.js?v=17';
 import { wake, still } from './rest.js?v=1';
 import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=3';
 import { createNetwork } from './network.js?v=14';

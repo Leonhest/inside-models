@@ -1,4 +1,4 @@
-import { $, button, press, choice, count, stop, nav, card, stage } from './stage.js?v=15';
+import { $, button, press, choice, count, stop, nav, card, stage } from './stage.js?v=17';
 import { createFlow, N, LONG, WID } from './flow.js?v=4';
 nav(); const device = await card(), format = navigator.gpu.getPreferredCanvasFormat(); let f; try { f = await createFlow(device, format); } catch (e) { console.error(e); stop('The network could not be loaded.'); }
 const KINDS = [[0, 'Earth'], [1, 'Spacewalk'], [2, 'Moon'], [3, 'Groceries']], VIEW = 2.6; let time = 0, playing = true, spot = null, pin = null, dot = -1, onCard = false, stale = true;

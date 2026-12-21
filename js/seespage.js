@@ -1,5 +1,5 @@
 // Qwen3.5: its eyes turn a photo into 196 pieces, its language part reads them like words and answers.
-import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=15';
+import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=17';
 import { wake } from './rest.js?v=1';
 import { createVLM, EYE, TEXT, SEE, NEURONS, CELLS, IMAGE, isLook } from './vlm.js?v=7';
 import { createWords } from './words.js?v=1';

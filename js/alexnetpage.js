@@ -1,5 +1,5 @@
 // AlexNet, 2012: five blocks of small filters, then three where every neuron sees the whole photo. The last one names what it sees.
-import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=15';
+import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=17';
 import { wake } from './rest.js?v=1';
 import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=2';
 import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=2';

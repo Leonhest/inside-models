@@ -1,5 +1,5 @@
 // ResNet-50: no attention, only small filters. Every small picture is one feature, drawn where in the photo it fires.
-import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=15';
+import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=17';
 import { wake } from './rest.js?v=1';
 import { createResnet, BLOCKS } from './resnet.js?v=3';
 import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=2';

@@ -1,5 +1,5 @@
 // DINOv3, running live. The original from Meta, or on your own computer one trained further from it (js/own.js).
-import { $, button, press, choice, stop, nav, card } from './stage.js?v=15';
+import { $, button, press, choice, stop, nav, card } from './stage.js?v=17';
 import { own } from './own.js';
 import { wake } from './rest.js?v=1';
 import { createNetwork } from './network.js?v=14';

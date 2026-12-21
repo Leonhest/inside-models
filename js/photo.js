@@ -1,5 +1,5 @@
 // The photo box, the same on every page: the same photos cut the same way, point at a patch, click to keep it, drag to move, scroll to zoom, and a brush that covers parts.
-import { $, button, press, choice } from './stage.js?v=15';
+import { $, button, press, choice } from './stage.js?v=17';
 import { wake } from './rest.js?v=1';
 export const SHOW = 1024, G = 14, PHOTOS = [['moon', 'Moon'], ['spacewalk', 'Spacewalk'], ['earth', 'Earth'], ['groceries', 'Groceries']];
 export const START = { moon: [.52, .31, .6], spacewalk: [.5, .5, 1], earth: [.5, .5, 1], groceries: [.6875, .6875, .125] }, GREY = '#808080';

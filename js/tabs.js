@@ -1,6 +1,6 @@
 // The three tabs, the same on every page: Network (the page itself), Grouping (how the model groups the patches of a photo) and Groceries (64 products placed by what the model finds alike).
 import { own } from './own.js';
-import { $, button, press, choice, carry, brought } from './stage.js?v=15';
+import { $, button, press, choice, carry, brought } from './stage.js?v=17';
 import { createGroups, G, N } from './groups.js?v=4';
 import { PHOTOS, SHELF, clamp, image } from './photo.js?v=2';
 import { wake } from './rest.js?v=1';

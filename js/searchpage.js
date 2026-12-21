@@ -1,5 +1,5 @@
 // Qwen3-VL-Embedding: the eyes read a photo, the reader turns it into one point, and the same reader turns your words into a point in the same space.
-import { $, button, press, stop, nav, card } from './stage.js?v=15';
+import { $, button, press, stop, nav, card } from './stage.js?v=17';
 import { wake } from './rest.js?v=1';
 import { createEmbed, createWords, places, SIDE } from './embed.js?v=5';
 import { createNetwork } from './network.js?v=14';

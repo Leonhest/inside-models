@@ -1,5 +1,5 @@
 // I-JEPA: one part looks at the photo, one guesses what the hidden patches would look like to the first.
-import { $, press, choice, stop, nav, card } from './stage.js?v=15';
+import { $, press, choice, stop, nav, card } from './stage.js?v=17';
 import { wake, still } from './rest.js?v=1';
 import { createIJepa, N as ALL, GRID, SIDE, WIDE } from './ijepa.js?v=1';
 import { createNetwork } from './network.js?v=14';

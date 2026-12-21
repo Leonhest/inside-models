@@ -1,5 +1,5 @@
 // SigLIP 2: one half looks at the photo, the other reads words.
-import { $, button, press, stop, nav, card } from './stage.js?v=15';
+import { $, button, press, stop, nav, card } from './stage.js?v=17';
 import { wake } from './rest.js?v=1';
 import { createNetwork } from './network.js?v=14';
 import { createText } from './gemma.js?v=1';

@@ -1,5 +1,5 @@
 // One or more networks above each other, the same on every page. Point at a dot: the photo shows where it fires or looks. Click: it stays.
-import { $, button, press, count, stage } from './stage.js?v=15';
+import { $, button, press, count, stage } from './stage.js?v=17';
 import { HI, WI } from './network.js?v=14';
 import { wake } from './rest.js?v=1';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), STEP = 3.75;
