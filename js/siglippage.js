@@ -3,7 +3,7 @@ import { $, button, press, stop, nav, card } from './stage.js?v=18';
 import { wake } from './rest.js?v=1';
 import { createNetwork } from './network.js?v=20';
 import { createText } from './gemma.js?v=1';
-import { createNets } from './nets.js?v=15';
+import { createNets } from './nets.js?v=16';
 import { createPhoto, belongs, flat, clamp, SHOW, HINT } from './photo.js?v=3';
 import { createTabs, keys } from './tabs.js?v=6';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
