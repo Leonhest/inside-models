@@ -1,21 +1,22 @@
 // V-JEPA 2: one part watches a clip of 16 pictures (8 moments), one guesses what was hidden, one names the action. The picture follows the clip as it plays.
+import { file } from './files.js?v=1';
 import { picture } from './picture.js?v=1';
-import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
+import { $, button, press, choice, stop, nav, card } from './stage.js?v=30';
 import { wake, still } from './rest.js?v=1';
-import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=3';
-import { createNetwork } from './network.js?v=29';
-import { createNets } from './nets.js?v=25';
-import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=6';
-import { createTabs, keys } from './tabs.js?v=14';
-import { live as real, offer, expose } from './saved.js?v=2';
-import { savedVideo } from './savedmodels.js?v=4';
+import { createVideo, N, MOMENTS, CELLS, GRID, SIZE, FRAMES } from './video.js?v=4';
+import { createNetwork } from './network.js?v=30';
+import { createNets } from './nets.js?v=39';
+import { START, SHELF, PHOTOS, image, shade, clamp } from './photo.js?v=18';
+import { createTabs, keys } from './tabs.js?v=26';
+import { live as real, offer, expose } from './saved.js?v=14';
+import { savedVideo } from './savedmodels.js?v=17';
 if (!real) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!real) return {}; if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.3e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 const INFO = [['watch', 'Watcher', 'sees the whole clip at once'], ['guess', 'Guesser', 'fills in what is hidden'], ['decide', 'Decider', 'names the action']]; let nets, V, mean;
-try { V = !real ? await savedVideo(device) : await createVideo(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); mean = new Float32Array(await (await fetch('assets/vid/mean.bin')).arrayBuffer()); nets = []; for (const [k] of INFO) nets.push(await createNetwork(device, format, null, k, 'assets/vid/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
+try { V = !real ? await savedVideo(device) : await createVideo(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); mean = new Float32Array(await file('assets/vid/mean.bin')); nets = []; for (const [k] of INFO) nets.push(await createNetwork(device, format, null, k, 'assets/vid/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [watch, guess, decide] = nets, D = 1024;
 
 // ------------------------------------------------------------ the scene
-let hidden = new Uint8Array(N); const anyHidden = () => hidden.includes(1), M = createNets(device, format, nets, { info: INFO.map(([, a, b]) => [a, b]), sees: nets, shown: (n) => n !== guess || anyHidden(), far: [0, 33, 37, 39], paint: () => ready && paint(), say: () => ready && say(), onPatch: (i) => (i < 0 ? choose(kept) : choose(moment() * CELLS + i)), onKeep: () => choose(patch, kept === patch ? -1 : patch), blind: (n) => (n === watch && !!hidden[patch]) || (!real && patch >> 8 !== moment()), parts: ['where each head looks, at this moment', '4 096 per block, 1 536 in the guesser'] }), { s, netEls, picked, pin } = M; let ready = false;
+let hidden = new Uint8Array(N); const anyHidden = () => hidden.includes(1), M = createNets(device, format, nets, { info: INFO.map(([, a, b]) => [a, b]), sees: nets, shown: (n) => n !== guess || anyHidden(), far: [0, 33, 37, 39], view: { x: 6.234, y: -1.451, z: -2.172, yaw: 0.59, pitch: 0.163, dist: 0.744 }, paint: () => ready && paint(), say: () => ready && say(), onPatch: (i) => (i < 0 ? choose(kept) : choose(moment() * CELLS + i)), onKeep: () => choose(patch, kept === patch ? -1 : patch), blind: (n) => (n === watch && !!hidden[patch]) || (!real && patch >> 8 !== moment()), parts: ['where each head looks, at this moment', '4 096 per block, 1 536 in the guesser'] }), { s, netEls, picked, pin } = M; let ready = false;
 
 // ------------------------------------------------------------ the clip: 16 pictures
 const Q = 640, flat = (n, o) => { const c = new OffscreenCanvas(n, n).getContext('2d', o); c.imageSmoothingQuality = 'high'; return c; }, pics = Array.from({ length: FRAMES }, () => flat(Q)), eye = flat(SIZE, { willReadFrequently: true }), big = flat(1024), g0 = $('#v0').getContext('2d'), g1 = $('#v1').getContext('2d'), video = document.createElement('video'); video.muted = video.playsInline = true;
@@ -39,8 +40,8 @@ async function use(k) { if (k === 'file') { setSrc(source); $('#file').click(); 
 $('#snap').onclick = async () => { const b = $('#snap'); b.disabled = true; recording = true; for (let f = 0; f < FRAMES && live; f++) { square(pics[f], true); b.textContent = `Recording ${f + 1} of 16`; wake(); await new Promise((r) => setTimeout(r, 187)); } b.textContent = 'Record 3 seconds'; if (!live) return; ended(); frame = 0; playing = true; playText(); shoot(); };
 // your own video: 16 pictures spread over its first four seconds
 $('#file').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; ended(); fault = ''; const url = URL.createObjectURL(f); try { video.src = url; await new Promise((r, x) => { video.onloadeddata = r; video.onerror = () => x(new Error('video')); }); const d = Math.min(video.duration, 4); for (let i = 0; i < FRAMES; i++) { await new Promise((r) => { video.onseeked = r; video.currentTime = Math.min(video.duration - .05, d * (i + .5) / FRAMES); }); square(pics[i]); } source = 'file'; setSrc('file'); choose(-1, -1); frame = 0; shoot(); } catch (x) { console.error(x); fault = 'This browser cannot play that video.'; setSrc(source); say(); } video.removeAttribute('src'); URL.revokeObjectURL(url); };
-const setClip = choice($('#clips'), [['ball', 'Ball'], ['gone', 'Ball that vanishes'], ['back', 'Ball that turns back'], ['bear', 'Bear'], ['ski', 'Mountains'], ...(real ? [['camera', 'Camera'], ['file', 'Your video']] : [])], use), setPhoto = choice($('#src'), PHOTOS, use), setSrc = (k) => { setClip(k); setPhoto(k); $('#shelf').hidden = !real || k !== 'groceries'; }, moments = Array.from({ length: MOMENTS }, (_, m) => button(String(m + 1), $('#moments'), () => { playing = false; playText(); seek(m * 2); }));
-const setHide = choice($('#hide'), [['none', 'Nothing'], ['end', 'The end'], ['middle', 'The middle'], ['every', 'Every other moment'], ...(real ? [['draw', 'Cover']] : [])], (k) => { const was = M.list().length; mode = k; if (k === 'draw') drawn.fill(0); choose(-1, -1); if (!live) shoot(); else hidden = veilOf(); if (M.list().length !== was) s.home(); say(); }); setHide(mode);
+const setClip = choice($('#clips'), [['ball', 'Ball'], ['gone', 'Ball vanishes'], ['back', 'Ball turns back'], ['bear', 'Bear'], ['ski', 'Mountains'], ...(real ? [['camera', 'Camera'], ['file', 'Your video']] : [])], use), setPhoto = choice($('#src'), PHOTOS, use), setSrc = (k) => { setClip(k); setPhoto(k); $('#shelf').hidden = !real || k !== 'groceries'; }, moments = Array.from({ length: MOMENTS }, (_, m) => button(String(m + 1), $('#moments'), () => { playing = false; playText(); seek(m * 2); }));
+const setHide = choice($('#hide'), [['none', 'Nothing'], ['end', 'The end'], ['middle', 'The middle'], ['every', 'Every other'], ...(real ? [['draw', 'Cover']] : [])], (k) => { const was = M.list().length; mode = k; if (k === 'draw') drawn.fill(0); choose(-1, -1); if (!live) shoot(); else hidden = veilOf(); if (M.list().length !== was) s.home(); say(); }); setHide(mode);
 const playText = () => { $('#play').textContent = playing ? 'Pause' : 'Play'; }, seek = (f) => { frame = f; for (const n of nets) { n.moment = f >> 1; n.frame = f; } moments.forEach((b, m) => press(b, m === f >> 1)); paint(); wake(); }; $('#play').onclick = () => { playing = !playing; playText(); wake(); };
 
 // ------------------------------------------------------------ the two pictures
@@ -63,7 +64,9 @@ async function settled(n) { const key = stamp;
   else { const a = await V.action(); if (key !== stamp) return; deed = [...a.p.keys()].sort((x, y) => a.p[y] - a.p[x]).slice(0, 3).map((i) => [V.names[i], a.p[i]]); const top = Float32Array.from(a.m).sort()[N - 60]; why = a.m.map((v) => clamp(v / top) ** .8); acts(); } paint(); say(); wake(); }
 
 // ------------------------------------------------------------ text
-function acts() { $('#from').firstChild.data = anyHidden() ? 'From what it saw, it thinks this is' : 'It thinks this is'; $('#from small').hidden = anyHidden(); $('#acts').replaceChildren(...(deed ?? []).map(([t, p]) => { const l = document.createElement('li'), a = document.createElement('span'), e = document.createElement('em'); a.textContent = t; e.textContent = `${Math.round(p * 100)} %`; l.style.setProperty('--p', `${p * 100}%`); l.append(a, e); return l; })); }
+// the action it names stands where the Decider ends
+const named = s.tag('', () => (deed && decide.on && !M.only().size ? [decide.end, decide.lift + .5, 1.45] : null)); named.className = 'name act'; named.dataset.from = '0';
+function acts() { if (!deed) return; const p = document.createElement('small'); p.textContent = `${Math.round(deed[0][1] * 100)} %`; named.replaceChildren(deed[0][0], p); }
 const HINT = 'Point at the clip to see what belongs together. Click to follow a patch, or hide a part and let it guess.';
 function say() { $('#hint').textContent = fault ? fault : M.hint() ?? (patch >= 0 && hidden[patch] ? 'Hidden from the watcher. The guesser shows where it looks to fill in this patch.' : patch >= 0 ? (kept >= 0 ? `Following this patch from moment ${(kept >> 8) + 1}. Bright: what V-JEPA 2 thinks belongs with it.` : 'Bright: what V-JEPA 2 thinks belongs with this patch.') : live ? 'Do something with your hands, such as picking up a cup. Press Record when you are ready.' : !F ? 'Watching the clip.' : anyHidden() && !near ? 'Guessing what was hidden.' : mode === 'draw' ? 'Draw on the clip to cover a part of it.' : anyHidden() ? 'It never saw the dark part. Its guess is painted with the visible patches most like it.' : HINT); }
 const tabs = createTabs(s, device, format, { name: 'V-JEPA 2', dir: (k) => `group/vjepa/${k}`, shelf: () => 'vjepa', photo: () => source, pick: (k) => use(k),

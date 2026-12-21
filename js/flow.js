@@ -1,4 +1,5 @@
 // Flow matching on WebGPU. 16 384 dots start as noise (x, y, red, green, blue); one network says, again and again, which way each should move.
+import { file } from './files.js?v=1';
 export const N = 16384, WID = 384, FREQ = 128, MID = 4, MAXT = 64, LONG = 10, THREADS = 4096; const IN = FREQ * 2 + 5 + 16 + 4, INP = Math.ceil(IN / 4) * 4;
 const U_ = `struct U { t: f32, dt: f32, kind: u32, step: u32 };`;
 const FEAT = `${U_} @group(0) @binding(0) var<uniform> u: U; @group(0) @binding(1) var<storage, read> fr: array<vec2<f32>>; @group(0) @binding(2) var<storage, read> path: array<f32>; @group(0) @binding(3) var<storage, read_write> o: array<f32>;
@@ -30,7 +31,7 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location
   let g = mix(ink(s, n), ink(s + 1u, n), select(0., k, far)); o.c = vec4((g + .06) * v.threads, 0.); return o; }
 @fragment fn linef(o: O) -> @location(0) vec4<f32> { return vec4(o.c.rgb * (1. - .6 * o.q.y * o.q.y), 0.); }`;
 export async function createFlow(device, format) {
-  const U = GPUBufferUsage, mk = (n, u = U.STORAGE) => device.createBuffer({ size: n, usage: u | U.COPY_DST | U.COPY_SRC }); const r = await fetch('assets/flow/model.bin?v=3'); if (!r.ok) throw new Error('model'); const bin = new Float32Array(await r.arrayBuffer()); let at = 0; const take = (n) => bin.subarray(at, (at += n));
+  const U = GPUBufferUsage, mk = (n, u = U.STORAGE) => device.createBuffer({ size: n, usage: u | U.COPY_DST | U.COPY_SRC }); const bin = new Float32Array(await file('assets/flow/model.bin?v=3')); let at = 0; const take = (n) => bin.subarray(at, (at += n));
   const fr = take(FREQ * 2), L = []; for (const [i, o] of [[IN, WID], ...Array(MID).fill([WID, WID]), [WID, 5]]) L.push({ i, o, w: take(i * o), b: take(o) }); const ref = { x: take(320), t: take(64), c: take(64), y: take(320) };
   const pack = (l, inn) => { const a = new Float32Array(WID * inn); for (let j = 0; j < WID; j++) for (let i = 0; i < l.i; i++) a[((j >> 2) * (inn >> 2) + (i >> 2)) * 16 + (i & 3) * 4 + (j & 3)] = l.w[j * l.i + i]; return a; };
   const put = (a) => { const b = mk(a.byteLength); device.queue.writeBuffer(b, 0, a); return b; }, path = mk(N * (MAXT + 1) * 20), hid = Array.from({ length: 2 }, () => mk(N * WID * 4)), feat = mk(N * INP * 4), lit = mk(N * 4), frB = put(new Float32Array(fr)), vB = mk(112, U.UNIFORM), outW = put(Float32Array.from([...L[5].w, ...L[5].b]));

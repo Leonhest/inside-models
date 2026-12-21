@@ -1,5 +1,6 @@
 // A neural cellular automaton on WebGPU. 80 x 80 cells with 16 numbers each; every step each cell reads its
 // 3 x 3 neighbourhood and one small network (48 -> 128 -> 16), the same for all cells, says how it changes.
+import { file } from './files.js?v=1';
 export const G = 80, CH = 16, HID = 128, CELLS = G * G, SHEETS = 14;      // sheets: picture, alive, 12 hidden
 export const SP = .05, GAP = .95, SIDE = G * SP;
 export const sheetX = (s) => (s === 0 ? -.75 : (s - 1) * GAP + .75);
@@ -64,7 +65,7 @@ export async function createAutomaton(device, format) {
   const rules = {}, uni = new Float32Array(28), place = new Float32Array(SHEETS * 4); for (let s = 0; s < SHEETS; s++) place.set([sheetX(s), 0, 0, 1], s * 4);
   const a = {
     weights: null, steps: 0, turn: 0, solo: new Set(), cell: -1, state: new Float32Array(CELLS * CH), place,
-    async use(name) { rules[name] ??= await (async () => { const r = await fetch(`assets/nca/${name}.bin?v=2`); if (!r.ok) throw new Error(name); return new Float32Array(await r.arrayBuffer()); })(); a.weights = rules[name]; device.queue.writeBuffer(W, 0, a.weights, 0, W.size / 4); },
+    async use(name) { rules[name] ??= new Float32Array(await file(`assets/nca/${name}.bin?v=2`)); a.weights = rules[name]; device.queue.writeBuffer(W, 0, a.weights, 0, W.size / 4); },
     clear() { const z = new Float32Array(CELLS * CH); device.queue.writeBuffer(A, 0, z); a.steps = 0; }, restart() { a.clear(); a.plant(G / 2, G / 2); },
     plant(x, y) { device.queue.writeBuffer(bB, 0, new Float32Array([x, y, x, y, 0, 1, 0, 0])); sub((p) => run(p, brush, gBrush, CELLS / 64)); },
     wipe(x0, y0, x1, y1, r) { device.queue.writeBuffer(bB, 0, new Float32Array([x0, y0, x1, y1, r, 0, 0, 0])); sub((p) => run(p, brush, gBrush, CELLS / 64)); },

@@ -1,7 +1,7 @@
 // The saved run of Qwen: its answer to one question about each ready photo, and what was inside it. See js/saved.js, made by tools/saved_make.html?page=sees
-import { EYE, TEXT, SEE, NEURONS } from './vlm.js?v=8';
-import { EYEN, WORDY } from './sees.js?v=9';
-import { take, early, pour, halves } from './saved.js?v=2';
+import { EYE, TEXT, SEE, NEURONS } from './vlm.js?v=9';
+import { EYEN, WORDY } from './sees.js?v=10';
+import { take, early, pour, halves } from './saved.js?v=14';
 export const HEADS = 6 * 8 * SEE, SHEETS = TEXT * 16, LOOKED = 12 * EYE * 784, PIECE = EYE * EYEN + TEXT * NEURONS + 6 * SEE + HEADS + LOOKED;      // bytes per patch in _patches.bin
 const DIR = 'assets/vlm/saved/', url = (name, k) => `${DIR}${name}_${k}.bin`;
 export function savedQwen(device) { const colors = device.createBuffer({ size: EYE * 784 * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });

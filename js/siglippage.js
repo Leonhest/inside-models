@@ -1,13 +1,13 @@
 // SigLIP 2: one half looks at the photo, the other reads words.
-import { $, button, press, stop, nav, card } from './stage.js?v=18';
+import { $, button, press, stop, nav, card } from './stage.js?v=30';
 import { wake } from './rest.js?v=1';
-import { createNetwork } from './network.js?v=29';
-import { createText } from './gemma.js?v=1';
-import { createNets } from './nets.js?v=25';
-import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=6';
-import { createTabs, keys } from './tabs.js?v=14';
-import { live, offer, expose, halves } from './saved.js?v=2';
-import { savedSiglip } from './savedmodels.js?v=4';
+import { createNetwork } from './network.js?v=30';
+import { createText } from './gemma.js?v=2';
+import { createNets } from './nets.js?v=39';
+import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=18';
+import { createTabs, keys } from './tabs.js?v=26';
+import { live, offer, expose, halves } from './saved.js?v=14';
+import { savedSiglip } from './savedmodels.js?v=17';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let nets, text, plain, shelf, vec, S; try { const got = [0, 0], show = (i) => (v) => { got[i] = v; $('#bar').style.setProperty('--p', `${(got[0] + got[1]) / 2 * 100}%`); }, file = (f, as) => fetch('assets/sig/' + f).then((r) => { if (!r.ok) throw new Error(f); return r[as](); });
   S = live ? null : await savedSiglip(device); nets = [await createNetwork(device, format, show(0), 'eyes', 'assets/sig/', S?.eyes), await createNetwork(device, format, show(1), 'words', 'assets/sig/words/', S?.words)]; text = S?.text ?? await createText(); plain = new Float32Array(await file('plain.bin', 'arrayBuffer')); shelf = await file('shelf.json', 'json'); vec = halves(await file('shelf_siglip.bin', 'arrayBuffer')); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
@@ -16,7 +16,7 @@ const [eyes, wordy] = nets, W = 768, dot = (a, b, i = 0, j = 0) => { let q = 0; 
 let P, face = null, stamp = 0, rgba = null; const eye = flat(224, { willReadFrequently: true }), page = flat(SHOW), pct = (v) => (v < .01 ? 'under 1 %' : `${Math.round(v * 100)} %`);
 const paint = () => { if (P?.source) P.paint(); const t = wordy.hover || wordy.pin ? wordy.probe : null; [...$('#tokens').children].forEach((e, i) => { e.style.background = t ? `rgba(255,170,60,${(clamp(t[i]) * .75).toFixed(2)})` : ''; e.classList.toggle('now', wordy.patch === i); }); };
 const say = () => { $('#hint').textContent = N.hint() ?? P.hint() ?? (P.patch >= 0 ? 'Bright: what SigLIP 2 thinks belongs with this patch.' : found && typed ? (found.top > .045 ? `SigLIP 2 finds “${typed}” here.${found.whole >= .01 ? ` As a caption for the whole photo it fits ${pct(found.whole)}.` : ''}` : `SigLIP 2 does not see “${typed}” clearly in this photo.`) : HINT); };
-const N = createNets(device, format, nets, { info: [['Eyes', 'look at the photo'], ['Words', live ? 'read what you type' : 'read the words you pick']], words: [wordy], mid: [9, 8, 10.5], far: [0, 25, 32], paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 12 heads looks', '3 072 per block, brighter when they fire more than usual'] }), { s } = N;
+const N = createNets(device, format, nets, { info: [['Eyes', 'look at the photo'], ['Words', live ? 'read what you type' : 'read the words you pick']], words: [wordy], mid: [9, 8, 10.5], far: [0, 25, 32], view: { x: 9.85, y: -0.15, z: 0.44, yaw: 0.62, pitch: 0.14, dist: 0.783 }, beside: true, paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 12 heads looks', '3 072 per block, brighter when they fire more than usual'] }), { s } = N;
 const shot = () => (P.source === 'groceries' ? 'g' + P.tile : P.source), lost = (e) => { console.error(e); $('#hint').textContent = 'That did not load. Try again.'; }; let shots = 0;
 P = createPhoto({ fixed: !live, say, onSource(k) { tries(k); tabs.moved(); }, onPatch(i) { eyes.patch = i; eyes.peek = i >= 0 && i !== P.kept; eyes.send(); }, veil: () => N.veil(P.patch, face?.like(P.patch)) ?? (P.patch < 0 && !eyes.hover && !eyes.pin ? found?.map : null),
   onShoot() { if (!live) { const n = ++shots; face = found = null; eyes.E.get(shot()).then((ok) => { if (!ok || n !== shots) return; rgba = true; stamp++; wake(); }).catch(lost); return; } eye.drawImage(P.big.canvas, 0, 0, 224, 224); rgba = eye.getImageData(0, 0, 224, 224).data; stamp++; if (!P.live) face = found = null; } });
@@ -37,7 +37,7 @@ const tabs = createTabs(s, device, format, { name: 'SigLIP 2', dir: (k) => `grou
   about: { network: 'SigLIP 2 learned from pictures with words. One half looks at the photo, the other reads words, so you can ask it to find something. ' + (live ? 'It runs live on your GPU.' : 'This is a saved run of the real model.'), groups: 'Each dot is one patch of the photo. Patches SigLIP 2’s eyes see as alike sit together and share a colour.', shelf: '64 products, placed by what SigLIP 2 finds alike. It was not trained on them.' } });
 keys(tabs, s, { arrow: N.arrow, escape() { N.picked() ? N.pin(null) : P.kept >= 0 ? P.drop() : N.escape(); } });
 
-const first = tabs.first.photo ?? 'moon'; if (S) { offer('360 MB'); $('#ask').hidden = true; const part = [0, 0], shows = () => $('#bar').style.setProperty('--p', `${(part[0] + part[1]) * 50}%`); const pic_ = START[first] && image(first).catch(() => {}); await S.early(first === 'groceries' ? 'g45' : first, TRY[first][0], (i, v) => { part[i] = v; shows(); }).catch(lost); await pic_; } document.body.classList.remove('loading'); await P.use(first); $('#question').value = TRY[first][0]; await ask(TRY[first][0]); tabs.to(tabs.first.view); let working = true;
+const first = tabs.first.photo ?? 'moon'; if (S) { offer('184 MB'); $('#ask').hidden = true; const part = [0, 0], shows = () => $('#bar').style.setProperty('--p', `${(part[0] + part[1]) * 50}%`); const pic_ = START[first] && image(first).catch(() => {}); await S.early(first === 'groceries' ? 'g45' : first, TRY[first][0], (i, v) => { part[i] = v; shows(); }).catch(lost); await pic_; } document.body.classList.remove('loading'); await P.use(first); $('#question').value = TRY[first][0]; await ask(TRY[first][0]); tabs.to(tabs.first.view); let working = true;
 s.run((dt, pass, m, proj, enc) => { if (P.live) P.shoot(); const put = (c, tex) => device.queue.copyExternalImageToTexture({ source: c }, { texture: tex }, [SHOW, SHOW]);
   working = N.step(dt, enc, (n) => (n === wordy ? ready && { key: ready, done: read, feed(E, tex) { put(page.canvas, tex); if (live) E.words(rows); } } : rgba && { key: P.live ? 'live' : stamp, live: P.live, done: looked, feed(E, tex) { put(P.big.canvas, tex); if (live) E.input(rgba); } }));
   const p = pass(); if (tabs.view === 'network') N.draw(p, m, proj, dt); p.end(); }, () => working || P.live);

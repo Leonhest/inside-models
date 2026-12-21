@@ -1,6 +1,7 @@
 // The network view. Every dot is one attention value or one neuron, read straight from the running model on the GPU.
-import { createEngine, KINDS, O } from './engine.js?v=9';
-import { createLinks, USUAL } from './links.js?v=2';
+import { file } from './files.js?v=1';
+import { createEngine, KINDS, O } from './engine.js?v=10';
+import { createLinks, USUAL } from './links.js?v=3';
 export const HI = 3, WI = 4, GAP = 0.62;
 export const xA = (l) => 2.1 + l * 1.5, xN = (l) => xA(l) + GAP, XEND = xN(11) + 1.7;
 const SHOW = 1024;
@@ -9,7 +10,7 @@ const SHOW = 1024;
 export async function createNetwork(device, format, progress, kind = 'dino', base = 'assets/live/', given = null) {
   const { T, PRE, P: PATCHES, G, HEADS = 12, M = 3072, BLOCKS = 12, W = 768, mean = !given && kind !== 'words', abs = false, time = 0, HV = 0 } = given?.K ?? KINDS[kind], FIRST = time ? `(u32(c.last) * ${PATCHES}u)` : `${PRE}u`, COLS = { 1536: 46, 3072: 64, 4096: 74, 5120: 80, 6144: 90 }[M], ROWS = Math.ceil(M / COLS), np = WI / COLS, thin = np * 16, stepX = 18 / BLOCKS, gap = GAP * stepX / 1.5, xA = (l) => 2.1 + l * stepX, xN = (l) => xA(l) + gap, XEND = xN(BLOCKS - 1) + 1.7, SHEETS = BLOCKS * 2, seen = (s) => abs ? `abs(${s})` : s;
   const A = HEADS * PATCHES, B = A + M, DOTS = BLOCKS * B, pitch = G + 1.5, ap = WI / (4 * pitch - 1) * (HEADS > 12 ? .75 : 1), ENDS = PATCHES * 4;
-  const bin = async (f) => { const r = await fetch((f === 'slot.bin' && given?.slot) || base + (given ? kind + '_' : '') + f); if (!r.ok) throw new Error(f); return r.arrayBuffer(); };
+  const bin = (f) => file((f === 'slot.bin' && given?.slot) || base + (given ? kind + '_' : '') + f);
   const saved = !!given?.saved, [slot, range, pca] = [new Uint32Array(await bin('slot.bin')), ...(saved ? [new Float32Array(4), new Float32Array(4)] : [new Float32Array(await bin('range.bin')), new Float32Array(await bin('pca.bin'))])];      // saved: the levels are ready, see js/saved.js
   if (given) for (let i = 0; i < range.length; i += 2) { range[i] += range[i + 1] * .5; range[i + 1] *= .85; }       // these sheets are denser, so only neurons well above their usual light up
   const E = given ?? await createEngine(device, base, progress, kind), U = GPUBufferUsage;
@@ -134,7 +135,7 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) t: vec2<f32>, @location
     place(d) { const s = sheets[Math.floor(d.dot / B) * 2 + (d.mode === 1 ? 1 : 0)]; if (d.mode === 1) return [0, 1, 2].map((k) => pos[d.dot * 4 + k] + s[k]); const c = (d.l * B + d.at * PATCHES) * 4; return [pos[c] + s[0], pos[c + 1] + s[1] - (G / 2 - .5) * ap, pos[c + 2] + s[2] + (G / 2 - .5) * ap]; },
     shown: (l) => !net.layers.size || net.layers.has(l),
     sheet: (l) => [xA(l) + sheets[l * 2][0], xN(l) + sheets[l * 2 + 1][0]],
-    async model(dir, usual_) { const c = dir ? new Float32Array(await (await fetch(dir + 'pca.bin')).arrayBuffer()) : pca; await E.attention(dir); device.queue.writeBuffer(pcaBuf, 0, c); usual = usual_ ?? USUAL; if (net.wired) await net.wire(net.pin); }, joins: !!links_,
+    async model(dir, usual_) { const c = dir ? new Float32Array(await file(dir + 'pca.bin')) : pca; await E.attention(dir); device.queue.writeBuffer(pcaBuf, 0, c); usual = usual_ ?? USUAL; if (net.wired) await net.wire(net.pin); }, joins: !!links_,
     send() { const p = net.hover ?? net.pin; ctl[0] = net.patch; ctl[1] = p ? p.mode : -1; ctl[2] = p ? p.at : 0; ctl[3] = time ? net.moment : E.last ?? 0; device.queue.writeBuffer(ctlBuf, 0, ctl); },
     // the neurons this one pushes hardest, and those that push it hardest; with links.js also the heads, and all of it for a head
     async wire(d) {

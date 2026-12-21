@@ -1,12 +1,13 @@
 // I-JEPA (ViT-H/14) written directly for WebGPU, 8 bits a number. Two parts: eyes (32 blocks on 16 x 16 patches, only the visible ones) and guess (12 blocks, fills in what was hidden).
-import { LIN8, NORM, num8 } from './embed.js?v=5';
-import { lookOf, KEEP, BLANK } from './video.js?v=3';
+import { files as getAll } from './files.js?v=1';
+import { LIN8, NORM, num8 } from './embed.js?v=6';
+import { lookOf, KEEP, BLANK } from './video.js?v=4';
 export const N = 256, GRID = 16, SIDE = 224, WIDE = 1280, KINDS4 = { eyes: { T: N, PRE: 0, P: N, G: GRID, HEADS: 16, M: 5120, BLOCKS: 32, W: WIDE, HV: 20, time: 1, mean: 1 }, guess: { T: N, PRE: 0, P: N, G: GRID, HEADS: 16, M: 1536, BLOCKS: 12, W: WIDE, HV: 6, time: 1, mean: 1 } };
 const LOOK = lookOf(N, 20), PE = 608, MOST = 2;           // MOST: billions of multiplications in one go, so the screen never waits long
 export async function createIJepa(device, base = 'assets/ijepa/', progress = () => {}) {
   const at = (await fetch(base + 'meta.json').then((r) => r.json())).at, A = at.all, S = GPUBufferUsage, buf = (n) => device.createBuffer({ size: n, usage: S.STORAGE | S.COPY_DST | S.COPY_SRC });
-  const files = ['all.bin', ...['eyes', 'guess'].flatMap((k) => Array.from({ length: KINDS4[k].BLOCKS }, (_, l) => `${k[0]}${String(l).padStart(2, '0')}.bin`))], got = []; let done = 0;
-  await Promise.all([0, 1, 2].map(async (k) => { for (let i = k; i < files.length; i += 3) { const r = await fetch(base + files[i]); if (!r.ok) throw new Error(files[i]); const d = await r.arrayBuffer(); got[i] = buf(d.byteLength); device.queue.writeBuffer(got[i], 0, d); progress(++done / files.length); } })); const W0 = got[0], WS = { eyes: got.slice(1, 33), guess: got.slice(33) };
+  const files = ['all.bin', ...['eyes', 'guess'].flatMap((k) => Array.from({ length: KINDS4[k].BLOCKS }, (_, l) => `${k[0]}${String(l).padStart(2, '0')}.bin`))], got = [];
+  await getAll(files.map((f) => base + f), (d, i) => { got[i] = buf(d.byteLength); device.queue.writeBuffer(got[i], 0, d); }, progress); const W0 = got[0], WS = { eyes: got.slice(1, 33), guess: got.slice(33) };
   const runLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: 4, buffer: {} }] }), runB = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }), ALL = device.createBindGroup({ layout: runLayout, entries: [{ binding: 0, resource: { buffer: runB } }] }), mods = new Map(), layouts = new Map(); device.queue.writeBuffer(runB, 0, new Uint32Array([N, 0]));
   const pipe = async (code, constants = {}) => { if (!mods.has(code)) { mods.set(code, device.createShaderModule({ code })); layouts.set(code, device.createBindGroupLayout({ entries: [...code.matchAll(/@binding\((\d)\) var<storage, (\w+)>/g)].map((m) => ({ binding: +m[1], visibility: 4, buffer: { type: m[2] === 'read' ? 'read-only-storage' : 'storage' } })) })); } const l = layouts.get(code), run = code.includes('struct Run'); return { l, run, p: await device.createComputePipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: run ? [l, runLayout] : [l] }), compute: { module: mods.get(code), constants } }) }; };
   const all = async (o) => Object.fromEntries(await Promise.all(Object.entries(o).map(async ([k, v]) => [k, await v]))), lin = (IN, OUT, at, n, KIND = 0) => pipe(LIN8, { IN, OUT, WO: at[n], SO: at[n + '_s'], BIAS: 1, BO: at[n + '_b'], KIND });

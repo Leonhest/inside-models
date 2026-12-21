@@ -1,16 +1,16 @@
 // Growing cells: page logic around the automaton in nca.js.
-import * as THREE from 'three';
+import { Vector3, Vector4 } from './space.js?v=2';
 import { resting, still } from './rest.js?v=1';
-import { createRig } from './rig.js?v=6';
-import { createAutomaton, G, CH, HID, SP, SHEETS } from './nca.js?v=3';
-import { $, button, press, count, fatal, stop, nav, card as graphics } from './stage.js?v=18';
+import { createRig } from './rig.js?v=10';
+import { createAutomaton, G, CH, HID, SP, SHEETS } from './nca.js?v=4';
+import { $, button, press, count, fatal, stop, nav, card as graphics, room, label } from './stage.js?v=30';
 nav(); const device = await graphics();
 const canvas = $('#gl'), ctx = canvas.getContext('webgpu'), format = navigator.gpu.getPreferredCanvasFormat(); ctx.configure({ device, format, alphaMode: 'opaque' });
 const nca = await createAutomaton(device, format);
 let W = 1, H = 1, ms = null, narrow = false, running = true, planting = false, pin = -1, over = -1, mouse = null, debt = 0, last = performance.now(), rule = '';
 
 // ------------------------------------------------------------ the picture: drag wipes, click picks a cell
-const ray = new THREE.Vector3();
+const ray = new Vector3();
 function aim(x, y) {      // cell coordinates under the pointer, or null
   if (nca.place[3] < .5) return null; const p = rig.cam.position; ray.set(x / W * 2 - 1, 1 - y / H * 2, .5).unproject(rig.cam).sub(p); const t = (nca.place[0] - p.x) / ray.x; if (!(t > 0)) return null;
   const i = (p.z + ray.z * t) / SP + G / 2, j = G / 2 - (p.y + ray.y * t) / SP; return i >= 0 && j >= 0 && i < G && j < G ? [i, j] : null;
@@ -28,15 +28,15 @@ card.addEventListener('pointerdown', (e) => { if (e.button) return; card.setPoin
 card.addEventListener('pointermove', (e) => { const c = flat(e); over = c ? id(c) : -1; drag(c, e); }); card.addEventListener('pointerup', end); card.addEventListener('pointercancel', () => { wiping = null; }); card.addEventListener('pointerleave', () => { over = -1; });
 
 // ------------------------------------------------------------ camera
-const poses = () => { const k = narrow ? 1.6 : Math.max(1, 1.72 / (W / H)), one = nca.solo.size === 1 ? nca.place[[...nca.solo][0] * 4] : null; return one !== null
+const poses = () => { const k = narrow ? 1.6 : 1, one = nca.solo.size === 1 ? nca.place[[...nca.solo][0] * 4] : null; return one !== null
   ? { angle: { x: one, y: -.25, z: .2, yaw: Math.PI / 2 - .12, pitch: .06, dist: 10.5 * k }, front: { x: one, y: -.25, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 10.5 * k }, side: { x: one, y: 0, z: 0, yaw: 0, pitch: 0, dist: 10.5 * k }, top: { x: one, y: 0, z: 0, yaw: 0, pitch: 1.5, dist: 10.5 * k } }
   : { angle: { x: 3.9, y: -.3, z: 0, yaw: .86, pitch: .17, dist: 16.5 * k }, front: { x: 3, y: -.35, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 14 * k }, side: { x: 5.6, y: -.6, z: 0, yaw: 0, pitch: .04, dist: 19 * k }, top: { x: 5.6, y: 0, z: .8, yaw: 0, pitch: 1.5, dist: 19 * k } }; };
 const spot = (n) => ({ x: nca.place[0], y: (39.5 - ((n / G) | 0)) * SP, z: (n % G - 39.5) * SP });
 const focus = () => { const n = pin >= 0 ? pin : over; n >= 0 ? rig.go({ ...spot(n), dist: 3.2 }) : rig.go(poses().angle); };
 const rig = createRig(canvas, { hover(x, y) { mouse = x < 0 ? null : [x, y]; if (!mouse) over = -1; }, click() { setPin(-1); }, focus });
 for (const [k, t] of [['angle', 'Reset view'], ['front', 'Front'], ['side', 'Side'], ['top', 'Top']]) button(t, $('#cams'), () => rig.go(poses()[k]));
-function resize() { W = innerWidth; H = innerHeight; narrow = W < 820; const d = Math.min(devicePixelRatio, 2, Math.sqrt(5.2e6 / (W * H))); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); ms?.destroy(); ms = device.createTexture({ size: [canvas.width, canvas.height], format, sampleCount: 4, usage: GPUTextureUsage.RENDER_ATTACHMENT }); rig.size(W, H); }
-addEventListener('resize', resize); resize(); rig.go(poses().angle, true);
+function resize() { W = innerWidth; H = innerHeight; narrow = W < 820; const d = Math.min(devicePixelRatio, 2, Math.sqrt(5.2e6 / (W * H))); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); ms?.destroy(); ms = device.createTexture({ size: [canvas.width, canvas.height], format, sampleCount: 4, usage: GPUTextureUsage.RENDER_ATTACHMENT }); fit(); }
+const fit = () => rig.size(W, H, narrow ? null : room([1.05, .7, -.02, .02], W, H)); addEventListener('resize', resize); resize(); rig.go(poses().angle, true); document.fonts.ready.then(fit);
 
 // ------------------------------------------------------------ buttons
 const rules = [['earth', 'Earth'], ['astronaut', 'Spacewalk'], ['groceries', 'Groceries']], ruleEls = {};
@@ -55,8 +55,9 @@ function setPin(n) { pin = n; $('#pick').hidden = n < 0; }
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') setPin(-1); if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setRun(!running); } });
 
 // ------------------------------------------------------------ labels and readouts
-const tags = Array.from({ length: SHEETS }, (_, s) => { const b = button(s === 0 ? 'Picture' : s === 1 ? 'Alive' : String(s - 1), $('#labels'), () => solo(s)); b.tabIndex = -1; return b; }), v4 = new THREE.Vector4();
-function putLabels() { tags.forEach((b, s) => { v4.set(nca.place[s * 4], -2.35, 0, 1).applyMatrix4(rig.matrix); const on = v4.w > .2 && nca.place[s * 4 + 3] > .5; b.style.visibility = on ? 'visible' : 'hidden'; if (on) b.style.transform = `translate(${((v4.x / v4.w + 1) / 2 * W).toFixed(1)}px, ${((1 - v4.y / v4.w) / 2 * H).toFixed(1)}px) translateX(-50%)`; }); }
+const tags = Array.from({ length: SHEETS }, (_, s) => { const b = button(s === 0 ? 'Picture' : s === 1 ? 'Alive' : String(s - 1), $('#labels'), () => solo(s)); b.tabIndex = -1; return b; }), v4 = new Vector4();
+const onScreen = (x, y, z) => { v4.set(x, y, z, 1).applyMatrix4(rig.matrix); return v4.w > .2 ? [(v4.x / v4.w + 1) / 2 * W, (1 - v4.y / v4.w) / 2 * H] : null; };
+const putLabels = () => label(tags.map((b, s) => [b, () => (nca.place[s * 4 + 3] > .5 ? [nca.place[s * 4], -2.35, 0] : null)]), onScreen);
 const flatCtx = $('#view').getContext('2d'), img = flatCtx.createImageData(G, G), brain = $('#brain'), bc = brain.getContext('2d');
 function readout() {
   const x = nca.state, d = img.data; let n = 0;

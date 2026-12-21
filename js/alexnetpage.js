@@ -1,15 +1,15 @@
 // AlexNet, 2012: five blocks of small filters, then three where every neuron sees the whole photo. The last one names what it sees.
-import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=18';
-import { cross } from './switch.js?v=3';
+import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=30';
+import { cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
-import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=3';
-import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=6';
-import { createTabs, keys } from './tabs.js?v=14';
+import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=5';
+import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=18';
+import { createTabs, keys } from './tabs.js?v=26';
 nav(); const device = await card((a) => ({ requiredLimits: { maxStorageBufferBindingSize: Math.min(a.limits.maxStorageBufferBindingSize, 2 ** 28), maxBufferSize: Math.min(a.limits.maxBufferSize, 2 ** 28), maxComputeWorkgroupsPerDimension: 65535 } })), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createAlexnet(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const solo = new Set(), G = 13;
-const poses = (s) => { const k = s.wide(); if (solo.size === 1) { const i = [...solo][0], z = Math.max(BLOCKS[i].size, BLOCKS[i].size * BLOCKS[i].rows / BLOCKS[i].cols) / 4.6 * (i ? 1 : 1.3), p = { x: BLOCKS[i].x, y: -.75 * z, z: i ? 0 : -1.5 }; return { angle: { ...p, yaw: Math.PI / 2 - .1, pitch: .05, dist: 13.2 * k * z }, front: { ...p, yaw: Math.PI / 2, pitch: 0, dist: 13.2 * k * z }, side: { ...p, yaw: 0, pitch: 0, dist: 13.2 * k }, top: { ...p, yaw: 0, pitch: 1.5, dist: 13.2 * k } }; }
-  return { angle: { x: 8.5, y: -.6, z: 0, yaw: .72, pitch: .17, dist: 23.5 * k }, front: { x: 6, y: -.5, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 19 * k }, side: { x: 9.5, y: -.8, z: 0, yaw: 0, pitch: 0, dist: 26 * k }, top: { x: 9.5, y: 0, z: 1, yaw: 0, pitch: 1.5, dist: 26 * k } }; };
+const poses = (s) => { const k = s.wide(); if (solo.size === 1) { const i = [...solo][0], z = Math.max(BLOCKS[i].size, BLOCKS[i].size * BLOCKS[i].rows / BLOCKS[i].cols) / 4.6 * (i ? 1 : 1.3), p = { x: BLOCKS[i].x, y: -.25 * z, z: i ? 0 : -1.5 }; return { angle: { ...p, yaw: Math.PI / 2 - .1, pitch: .05, dist: 17.5 * k * z }, front: { ...p, yaw: Math.PI / 2, pitch: 0, dist: 17.5 * k * z }, side: { ...p, yaw: 0, pitch: 0, dist: 17.5 * k }, top: { ...p, yaw: 0, pitch: 1.5, dist: 17.5 * k } }; }
+  return { angle: { x: 8.67, y: .07, z: 0, yaw: .72, pitch: .17, dist: 20.35 * k }, front: { x: 6, y: -.5, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 19 * k }, side: { x: 9.5, y: -.8, z: 0, yaw: 0, pitch: 0, dist: 26 * k }, top: { x: 9.5, y: 0, z: 1, yaw: 0, pitch: 1.5, dist: 26 * k } }; };
 const near = (b) => BLOCKS[b].size / BLOCKS[b].cols * 1.9; let onPic = false, P; const place = (h) => { const b = BLOCKS[h.b]; return { x: net.shown[h.b].x, y: (.5 - ((h.ch / b.cols | 0) + .5) / b.rows) * b.size * b.rows / b.cols, z: ((h.ch % b.cols + .5) / b.cols - .5) * b.size }; };
 const s = stage(device, format, { poses, hover(m) { if (m) return; look(null); if (onPic) { onPic = false; P.point(-1); } }, click() { if (onPic) P.keep(P.patch); else pin(net.hover); }, focus() { const h = net.pin ?? net.hover; h ? s.rig.go({ ...place(h), dist: 1.6 * near(h.b) + .4 }) : s.home(); } });
 function aim([px, py]) { let best = null, near = 1e9; net.shown.forEach((b, i) => { if (b.a < .5) return; const q = s.meet(px, py, b.x); if (!q) return; const { size, cols, rows, ch } = BLOCKS[i], u = (q[0] / size + .5) * cols, v = (.5 - q[1] / (size * rows / cols)) * rows; if (u < 0 || v < 0 || u >= cols || v >= rows) return; const c = (v | 0) * cols + (u | 0), d = Math.abs(b.x - s.rig.cam.position.x); if (c < ch && d < near) { near = d; best = { b: i, ch: c }; } });

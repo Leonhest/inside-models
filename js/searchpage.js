@@ -1,15 +1,16 @@
 // Qwen3-VL-Embedding: the eyes read a photo, the reader turns it into one point, and the same reader turns your words into a point in the same space.
-import { $, button, press, stop, nav, card } from './stage.js?v=18';
+import { file } from './files.js?v=1';
+import { $, button, press, stop, nav, card } from './stage.js?v=30';
 import { wake } from './rest.js?v=1';
-import { createEmbed, createWords, places, SIDE } from './embed.js?v=5';
-import { createNetwork } from './network.js?v=29';
-import { createNets } from './nets.js?v=25';
-import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=6';
-import { createTabs, keys } from './tabs.js?v=14';
-import { live, offer, expose } from './saved.js?v=2';
-import { savedSearch } from './savedmodels.js?v=4';
+import { createEmbed, createWords, places, SIDE } from './embed.js?v=6';
+import { createNetwork } from './network.js?v=30';
+import { createNets } from './nets.js?v=39';
+import { createPhoto, belongs, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=18';
+import { createTabs, keys } from './tabs.js?v=26';
+import { live, offer, expose } from './saved.js?v=14';
+import { savedSearch } from './savedmodels.js?v=17';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16') || a.limits.maxStorageBufferBindingSize < 1.4e8) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
-let nets, text, plain, vec; const D = 2048, file = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }), f16 = (b) => { const u = new Uint16Array(b), o = new Float32Array(u.length); for (let i = 0; i < u.length; i++) { const h = u[i], e = (h >> 10) & 31, m = h & 1023, g = h & 32768 ? -1 : 1; o[i] = e === 0 ? g * m * 2 ** -24 : g * (1 + m / 1024) * 2 ** (e - 15); } return o; };
+let nets, text, plain, vec; const D = 2048, f16 = (b) => { const u = new Uint16Array(b), o = new Float32Array(u.length); for (let i = 0; i < u.length; i++) { const h = u[i], e = (h >> 10) & 31, m = h & 1023, g = h & 32768 ? -1 : 1; o[i] = e === 0 ? g * m * 2 ** -24 : g * (1 + m / 1024) * 2 ** (e - 15); } return o; };
 let E; const bar = (v) => $('#bar').style.setProperty('--p', `${v * 100}%`);
 try { E = live ? null : await savedSearch(device); text = E?.text ?? await createWords(); plain = new Float32Array(await file('assets/emb/plain.bin')); vec = f16(await file('assets/emb/shelf.bin')); E ??= await createEmbed(device, undefined, bar); nets = []; for (const k of ['eyes', 'photo', 'words']) nets.push(await createNetwork(device, format, null, k, 'assets/emb/', E[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [eyes, photo, wordy] = nets, dot = (a, b, i = 0, j = 0) => { let q = 0; for (let k = 0; k < D; k++) q += a[i + k] * b[j + k]; return q; }; wordy.pace = 2;
@@ -17,7 +18,7 @@ const [eyes, photo, wordy] = nets, dot = (a, b, i = 0, j = 0) => { let q = 0; fo
 let P, stamp = 0, readStamp = 0, mine = null, map = null, wait = 0, shots = 0; const eye = flat(SIDE, { willReadFrequently: true }), page = flat(SHOW), head = text.photo, headRows = await text.rows(head), headAt = places(head);
 const paint = () => { if (P?.source) P.paint(); const t = wordy.hover || wordy.pin ? wordy.probe : null; [...$('#tokens').children].forEach((e, i) => { const k = i + text.from; e.style.background = t ? `rgba(255,170,60,${(clamp(t[k]) * .75).toFixed(2)})` : ''; e.classList.toggle('now', wordy.patch === k); }); };
 const say = () => { $('#hint').textContent = N.hint() ?? P.hint() ?? (!map ? 'Reading the photo.' : P.patch >= 0 ? 'Bright: what Qwen search thinks belongs with this patch.' : found && typed ? (found.top > .11 ? `“${typed}” fits best here. Whole photo: ${found.whole.toFixed(2)} alike.` : `Nothing here fits “${typed}” well. Whole photo: ${found.whole.toFixed(2)} alike.`) : HINT); };
-const N = createNets(device, format, nets, { main: photo, info: [['Eyes', 'look at the photo'], ['Reader, on the photo', 'turns it into one point'], ['Reader, on your words', 'the same network, the same space']], sees: [eyes, photo], words: [wordy], far: [0, 31, 33, 38], paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 16 heads looks', '4 096 per block in the eyes, 6 144 in the reader'] }), { s } = N;
+const N = createNets(device, format, nets, { main: photo, info: [['Eyes', 'look at the photo'], ['Reader, on the photo', 'turns it into one point'], ['Reader, on your words', 'the same network, the same space']], sees: [eyes, photo], words: [wordy], far: [0, 31, 33, 38], view: { x: 9.22, y: -0.21, z: -0.37, yaw: 0.524, pitch: 0.179, dist: 0.751 }, beside: true, paint, say: () => P && say(), onPatch: (i) => P.point(i), onKeep: () => P.keep(P.patch), parts: ['where each of a block’s 16 heads looks', '4 096 per block in the eyes, 6 144 in the reader'] }), { s } = N;
 const shot = () => (P.source === 'groceries' ? 'g' + P.tile : P.source);
 P = createPhoto({ fixed: !live, camera: 'snap', say, onSource(k) { tries(k); tabs.moved(); }, onPatch(i) { for (const n of [eyes, photo]) { n.patch = i; n.peek = i >= 0 && i !== P.kept; n.send(); } }, veil: () => N.veil(P.patch, map?.like(P.patch)) ?? (P.patch < 0 && ![eyes, photo].some((n) => n.hover || n.pin) ? found?.show : null),
   // a new photo starts through the eyes; the reader begins when they are done

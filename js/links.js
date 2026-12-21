@@ -1,6 +1,6 @@
 // What a neuron or a head gets from earlier parts, and what later parts get from it, from the weights alone.
 // Every part reads from the list of 768 numbers a patch carries and adds to it, so a connection is how much of what one writes the other reads.
-import { O, W, M, HEADS, BLOCKS } from './engine.js?v=9';
+import { O, W, M, HEADS, BLOCKS } from './engine.js?v=10';
 const D = W / HEADS, ROWS = D * 3;
 // how much each head usually says, block by block, measured on our photos. Weights alone say little: with this they point at the heads that matter when switched off
 export const USUAL = [11.9,10.8,10.8,35.1,10.2,8.22,12.6,4.59,11.8,23.9,10.7,12.5,3.94,3.96,1.97,3.87,4.41,1.54,5.93,5.11,3.16,2.92,5.89,6.23,5.87,5.34,3.46,3.02,5.99,2.07,3.09,3.66,1.85,1.97,3.3,4.26,3.42,2.94,4.56,2.94,3.56,6.17,6.08,5.04,3.08,4.54,2.84,2.86,2.05,2.74,3.73,3.8,3.87,3.55,3.26,4.3,1.98,2.69,1.58,4.6,3.49,3.6,2.89,2.53,3.34,2.4,3.57,2.5,2.7,3.55,2.97,3.45,4.36,2.6,2.66,1.48,2.4,2.12,3.02,3.29,2.77,2.92,1.79,2.14,1.88,2.62,2.1,2.57,2.95,4.12,2.49,2.58,1.9,2.58,3.47,3.25,2.83,2.56,3.61,2.64,3.08,3.1,2.73,2.8,3.2,3.15,2.72,3.33,3.16,2.83,2.16,3.04,2.15,2.13,2.04,1.94,3.23,2.77,2.37,3.61,2.76,2.14,2.88,4.13,3.27,3.21,3.4,2.48,4.22,1.88,2.45,2.87,5.33,6.05,3.87,4.66,4.69,4.21,5.43,5.18,7.05,6.07,4.19,5.16];

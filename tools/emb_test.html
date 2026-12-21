@@ -1,5 +1,5 @@
 <!doctype html><title>Qwen embedding, against PyTorch</title><pre id="o">running</pre><script type="module">
-import { createEmbed, createWords, places } from '../js/embed.js?v=5';
+import { createEmbed, createWords, places } from '../js/embed.js?v=6';
 const errs = [], a = await navigator.gpu.requestAdapter(), d = await a.requestDevice({ requiredFeatures: ['shader-f16'] }); d.onuncapturederror = (e) => errs.push(e.error.message.slice(0, 700));
 const A = '../assets/emb/', J = await fetch(A + 'test.json').then((r) => r.json()), bin = await fetch(A + 'test.bin').then((r) => r.arrayBuffer()), ref = (k) => new Float32Array(bin, J.at[k][0], J.at[k][1].reduce((x, y) => x * y)), far = (x, y) => { let p = 0, q = 0; for (let i = 0; i < y.length; i++) { p += (x[i] - y[i]) ** 2; q += y[i] ** 2; } return +Math.sqrt(p / q).toPrecision(3); }, dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0), res = {};
 const pass = (f) => { const e = d.createCommandEncoder(), p = e.beginComputePass(); f(p); p.end(); d.queue.submit([e.finish()]); }, rest = (ms) => new Promise((r) => setTimeout(r, ms)), f32 = async (E, b) => new Float32Array(await E.read(b)), f16 = async (E, b) => new Float16Array(await E.read(b));

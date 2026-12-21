@@ -6,10 +6,16 @@
 <title>Flow matching</title>
 <meta name="description" content="A flow matching network running live on your GPU: 16 384 dots of noise find their way into a picture.">
 <meta name="theme-color" content="#060708">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=34">
+<link rel="stylesheet" href="css/app.css?v=41">
+<link rel="preconnect" href="https://inside-models.leon-hesthaug.workers.dev" crossorigin>
+<link rel="modulepreload" href="js/flowpage.js?v=38">
+<link rel="modulepreload" href="js/stage.js?v=30">
+<link rel="modulepreload" href="js/space.js?v=2">
+<link rel="modulepreload" href="js/rig.js?v=10">
+<link rel="modulepreload" href="js/rest.js?v=1">
+<link rel="modulepreload" href="js/flow.js?v=5">
+<link rel="modulepreload" href="js/files.js?v=1">
 </head>
 <body class="loading flow">
 <canvas id="gl" tabindex="0" aria-label="3D view. Point at the dots to follow them, drag to turn, right-drag to move, scroll to zoom."></canvas>
@@ -39,7 +45,6 @@
   </div>
 </section>
 <footer>Own network, 700 000 weights, after Lipman et al. 2022 · photos: NASA and Smart-Checkout · <a href="https://github.com/Leonhest/inside-models">Code and licences</a></footer>
-<script type="importmap">{ "imports": { "three": "./js/three.module.js" } }</script>
-<script type="module" src="js/flowpage.js?v=26"></script>
+<script type="module" src="js/flowpage.js?v=38"></script>
 </body>
 </html>

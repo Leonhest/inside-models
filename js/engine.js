@@ -2,6 +2,7 @@
 // 201 tokens) and the two halves of SigLIP 2, one for pictures (196 tokens) and one for words (64).
 // Block l reads X[l] and writes X[l+1], so blocks can run one at a time and a picture
 // travels through the network as a wave.
+import { file, files as getAll, unpack } from './files.js?v=1';
 export const T = 201, W = 768, M = 3072, HEADS = 12, BLOCKS = 12, PATCHES = 196;
 // T tokens, PRE of them before the patches, R rows (a multiple of 4), P of them drawn on a grid G wide
 export const KINDS = {
@@ -92,9 +93,9 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
   const K = KINDS[kind], { T, R } = K, E = EO[kind], isPic = kind !== 'words'; let top = null;
   const U = GPUBufferUsage, buf = (bytes, extra = 0) => device.createBuffer({ size: bytes, usage: U.STORAGE | U.COPY_DST | U.COPY_SRC | extra });
   const own = [], swaps = {};                                // q, k and v as they came, to go back to after a swap
-  let done = 0; const load = async (f) => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); const d = await r.arrayBuffer(); if (f[0] === 'b' && kind === 'dino') own[+f.slice(1, 3)] = d.slice(O.qw * 8, O.ow * 8); const b = buf(Math.ceil(d.byteLength / 16) * 16); if (kind !== 'dino' && f === 'embed.bin') top = d; device.queue.writeBuffer(b, 0, d); progress(++done / 13); return b; };
+  const load = (packed, i) => { const f = files[i], d = unpack(packed); if (f[0] === 'b' && kind === 'dino') own[+f.slice(1, 3)] = d.slice(O.qw * 8, O.ow * 8); const b = buf(Math.ceil(d.byteLength / 16) * 16); if (kind !== 'dino' && f === 'embed.bin') top = d; device.queue.writeBuffer(b, 0, d); got[i] = b; };
   const files = ['embed.bin', ...Array.from({ length: 12 }, (_, l) => `b${String(l).padStart(2, '0')}.bin`)], got = [];
-  await Promise.all([0, 1, 2].map(async (k) => { for (let i = k; i < 13; i += 3) got[i] = await load(files[i]); }));   // three at a time
+  await getAll(files.map((f) => base + f.replace('.bin', '.q.bin')), load, progress);
   const [embed, ...weights] = got;
 
   const X = Array.from({ length: 13 }, () => buf(R * W * 4)), mid = buf(R * W * 4), n = buf(R * W * 2), qkv = buf(3 * R * W * 2), a = buf(R * W * 2), o = buf(R * W * 2), act = buf(R * M * 2), prob = buf(HEADS * T * T * 4), px = buf(R * W * 2), emb = buf(R * W * 2), fin = buf(R * W * 2), dump = buf(R * W * 4);
@@ -151,7 +152,7 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
     },
     // a model trained further from this one, with only q, k and v changed: its files replace that part of every block
     async attention(dir) {
-      const part = dir ? swaps[dir] ??= await Promise.all(own.map(async (_, l) => { const r = await fetch(`${dir}a${String(l).padStart(2, '0')}.bin`); if (!r.ok) throw new Error(dir); return r.arrayBuffer(); })) : own;
+      const part = dir ? swaps[dir] ??= await Promise.all(own.map((_, l) => file(`${dir}a${String(l).padStart(2, '0')}.bin`))) : own;
       weights.forEach((w, l) => device.queue.writeBuffer(w, O.qw * 8, part[l]));
     },
     // SigLIP 2, pictures: { pool: one unit vector, where: 196 of them, look: what the pooling looks at }

@@ -1,10 +1,10 @@
 // Camera for both views: drag turns, right-drag (or shift) moves, wheel or pinch zooms toward the pointer, WASD + QE flies.
-import * as THREE from 'three';
+import { Camera, Matrix4, Vector3 } from './space.js?v=2';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function createRig(canvas, on) {
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 200); cam.coordinateSystem = THREE.WebGPUCoordinateSystem;
+  const cam = new Camera(30, 0.05, 200);
   const goal = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dist: 10 }, now = { ...goal }, keys = new Set(), ptr = new Map();
-  const R = new THREE.Vector3(), Up = new THREE.Vector3(), F = new THREE.Vector3(), m = new THREE.Matrix4(); const off = [0, 0]; let part = null, start = null, span = 0, quick = 0;
+  const R = new Vector3(), Up = new Vector3(), F = new Vector3(), m = new Matrix4(); const off = [0, 0]; let part = null, start = null, span = 0, quick = 0;
   const axes = () => { R.setFromMatrixColumn(cam.matrixWorld, 0); Up.setFromMatrixColumn(cam.matrixWorld, 1); F.setFromMatrixColumn(cam.matrixWorld, 2).negate(); };
   const unit = () => 2 * goal.dist * Math.tan(cam.fov * Math.PI / 360) / innerHeight / (part?.k ?? 1);      // world size of a pixel at the target
   const move = (r, u, f = 0) => { axes(); goal.x += R.x * r + Up.x * u + F.x * f; goal.y += R.y * r + Up.y * u + F.y * f; goal.z += R.z * r + Up.z * u + F.z * f; };

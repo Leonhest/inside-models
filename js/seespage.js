@@ -1,14 +1,14 @@
 // Qwen3.5: its eyes turn a photo into 196 pieces, its language part reads them like words and answers.
-import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=18';
-import { cross } from './switch.js?v=3';
+import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=30';
+import { cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
-import { createVLM, EYE, TEXT, SEE, NEURONS, CELLS, IMAGE, isLook } from './vlm.js?v=8';
+import { createVLM, EYE, TEXT, SEE, NEURONS, CELLS, IMAGE, isLook } from './vlm.js?v=9';
 import { createWords } from './words.js?v=1';
-import { createView, WALLS, SIZE, BYTES, EYEN, WORDY, LOOKS } from './sees.js?v=9';
-import { createPhoto, belongs, flat, clamp, HINT, START, image } from './photo.js?v=6';
-import { createTabs, keys } from './tabs.js?v=14';
-import { live, offer, expose } from './saved.js?v=2';
-import { savedQwen } from './savedqwen.js?v=2';
+import { createView, WALLS, SIZE, BYTES, EYEN, WORDY, LOOKS } from './sees.js?v=10';
+import { createPhoto, belongs, flat, clamp, HINT, START, image } from './photo.js?v=18';
+import { createTabs, keys } from './tabs.js?v=26';
+import { live, offer, expose } from './saved.js?v=14';
+import { savedQwen } from './savedqwen.js?v=14';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card(), format = navigator.gpu.getPreferredCanvasFormat(); let net, words, view;
 try { if (!live) { net = savedQwen(device); words = { one: (w) => w }; } else [net, words] = await Promise.all([createVLM(device, 'assets/vlm/', (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)), createWords()]); view = await createView(device, format, net.colors); if (live) net.allow(words.plain()); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 if (new URLSearchParams(location.search).has('test')) { window.result = await net.test(); console.log('against PyTorch', JSON.stringify(window.result)); }
@@ -16,7 +16,7 @@ if (new URLSearchParams(location.search).has('test')) { window.result = await ne
 // ------------------------------------------------------------ the scene
 const only = new Set(), shown = [true, true, true], kindOn = { 2: 2, 3: 0, 4: 1, 5: 2 }, lang = (w) => w.kind > 1 && w.kind < 5, layerOf = (w) => (lang(w) ? EYE : 0) + w.layer, single = () => (only.size === 1 ? [...only][0] : -1); let over = null, P;          // attention, memory, neurons
 const poses = (s) => { const k = s.wide(), l = single(); if (l >= 0) { const w = WALLS.find((w) => w.kind && layerOf(w) === l), p = { x: w.home, y: -.85, z: .7 }, d = 13.5 * k; return { angle: { ...p, yaw: Math.PI / 2 - .1, pitch: .05, dist: d }, front: { ...p, yaw: Math.PI / 2, pitch: 0, dist: d }, side: { ...p, yaw: 0, pitch: 0, dist: d }, top: { ...p, yaw: 0, pitch: 1.5, dist: d } }; }
-  return { angle: { x: 8.9, y: -1, z: 0, yaw: .68, pitch: .17, dist: 23 * k }, front: { x: 6, y: -.5, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 19 * k }, side: { x: 10, y: -1.2, z: 0, yaw: 0, pitch: 0, dist: 28 * k }, top: { x: 10, y: 0, z: 1.4, yaw: 0, pitch: 1.5, dist: 28 * k } }; };
+  return { angle: { x: 8.86, y: -1.09, z: 0, yaw: .68, pitch: .17, dist: 21.6 * k }, front: { x: 6, y: -.5, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 19 * k }, side: { x: 10, y: -1.2, z: 0, yaw: 0, pitch: 0, dist: 28 * k }, top: { x: 10, y: 0, z: 1.4, yaw: 0, pitch: 1.5, dist: 28 * k } }; };
 const GRID = { 0: [14, 14], 1: [28, 28], 2: [64, 56], 3: [14, 14], 4: [64, 64], 5: [64, 48] }, spotOf = ({ w, i }) => { const W = WALLS[w], [c, r] = GRID[W.kind]; let x = i % c, y = i / c | 0; if (W.kind === 0) { const b = i >> 2; x = b % 14; y = b / 14 | 0; } if (W.kind === 1) { const b = i >> 2; x = (b % 14) * 2 + i % 2; y = (b / 14 | 0) * 2 + (i >> 1) % 2; } const e = SIZE / c; return { x: W.x, y: r * e / 2 - (y + .5) * e, z: (x + .5) * e - SIZE / 2 + W.z }; }, spot3 = (h) => { const q = spotOf(h); return [q.x, q.y, q.z]; };
 const s = stage(device, format, { poses, hover(m) { if (!m) point(null); }, click() { const h = over && from(over); if (!h) select(null); else if (h.t === 'patch') P.keep(h.p); else select(h); }, focus() { const h = over ?? mark(); h ? s.rig.go({ ...spotOf(h), dist: 2.4 }) : s.home(); } });
 // what you point at is what you see: the nearest wall of patches hides what is behind it; among dots, the nearest bright one wins
@@ -139,7 +139,7 @@ const tabs = createTabs(s, device, format, { name: 'Qwen', dir: (k) => `group/qw
 keys(tabs, s, { arrow(d) { const l = single(), to = clamp(l < 0 ? (d > 0 ? 0 : EYE + TEXT - 1) : l + d, 0, EYE + TEXT - 1); if (to !== l) setOnly(to); }, escape() { if (sel) sel.t === 'patch' ? P.drop() : select(null); else if (only.size) setOnly(null); }, space: toggle });
 const low = -SIZE / 2 - .22, xOf = (l) => (l < EYE ? 1 + l * .5 : 7.42 + (l - EYE) * .54), drift = Array.from({ length: EYE + TEXT }, (_, l) => WALLS.find((w) => w.kind && layerOf(w) === l)), some = new Set([0, 5, 11, 12, 17, 23, 29, 35]); s.tag('Photo', () => (only.size ? null : [0, low, 0])); for (let l = 0; l < EYE + TEXT; l++) s.tag(String(l < EYE ? l + 1 : l - EYE + 1), () => ((only.size ? only.has(l) : some.has(l)) ? [xOf(l) + drift[l].x - drift[l].home, low, 0] : null), () => setOnly(l));
 for (let L = 1; L <= TEXT; L++) { const b = s.tag('', () => { const w = only.size > 1 || (only.size ? single() !== EYE + L - 1 : !LEAN.includes(L)) || sel?.t === 'patch' ? null : answer[cur]?.lean.get(L); if (!w || sweep * TEXT < L - 1) return null; const t = clip(w).slice(0, 14); if (b.textContent !== t) b.textContent = t; return [xOf(EYE + L - 1) + .1, SIZE / 2 + .3, 0]; }, () => setOnly(EYE + L - 1)); b.className = 'lean'; }
-s.tag('Its eyes', () => (only.size || s.narrow ? null : [3.6, SIZE / 2 + .5, 0])); s.tag('Its language: the word it leans towards, block by block', () => (only.size || s.narrow ? null : [13.6, SIZE / 2 + .95, 0]));
+s.tag('Its eyes', () => (only.size || s.narrow ? null : [3.6, SIZE / 2 + .5, 0])); s.tag('Its language: the word it leans towards, block by block', () => (only.size || s.narrow ? null : [13.6, SIZE / 2 + 1.2, 0]));
 
 // ------------------------------------------------------------ loop
 const first = tabs.first.photo ?? 'moon'; if (!live) { offer('890 MB', 'Downloads the model, so you can use your own photos and questions'); $('#question').readOnly = $('#ask button').hidden = true; const pic_ = START[first] && image(first).catch(() => {}); await net.early(first === 'groceries' ? 'g45' : first, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)).catch(console.error); await pic_; } document.body.classList.remove('loading'); ready_ = true; await P.use(first); tabs.to(tabs.first.view);

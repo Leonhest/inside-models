@@ -1,5 +1,6 @@
 // Qwen3-VL-Embedding 2B written directly for WebGPU. Two parts: eyes (24 blocks on 28 x 28 patches) and a reader (28 blocks), 8 bits a number.
 // The reader runs twice, once on the photo and once on your words, and the last thing it says each time is one point in the same space of 2048 numbers.
+import { file, files as getAll } from './files.js?v=1';
 export const SIDE = 448, KINDS2 = {
   eyes: { T: 196, PRE: 0, P: 196, G: 14, HEADS: 16, M: 4096, BLOCKS: 24, W: 2048, mean: 1 },
   photo: { T: 224, PRE: 15, P: 196, G: 14, HEADS: 16, M: 6144, BLOCKS: 28, W: 2048, abs: 1 },
@@ -48,8 +49,8 @@ export const num8 = (f, w) => `fn ${f}(wo: u32, so: u32, n: u32, r: u32, c: u32)
 
 export async function createEmbed(device, base = 'assets/emb/', progress = () => {}) {
   const meta = await fetch(base + 'meta.json').then((r) => r.json()), O = meta.at.eye, T = meta.at.read, EO = meta.eyes, S = GPUBufferUsage, buf = (n, x = 0) => device.createBuffer({ size: n, usage: S.STORAGE | S.COPY_DST | S.COPY_SRC | x }), two = (l) => String(l).padStart(2, '0');
-  const files = ['eyes.bin', ...Array.from({ length: 24 }, (_, l) => `v${two(l)}.bin`), ...Array.from({ length: 28 }, (_, l) => `t${two(l)}.bin`)], got = []; let done = 0;
-  await Promise.all([0, 1, 2].map(async (k) => { for (let i = k; i < files.length; i += 3) { const r = await fetch(base + files[i]); if (!r.ok) throw new Error(files[i]); const d = await r.arrayBuffer(); got[i] = buf(d.byteLength); device.queue.writeBuffer(got[i], 0, d); progress(++done / files.length); } }));
+  const files = ['eyes.bin', ...Array.from({ length: 24 }, (_, l) => `v${two(l)}.bin`), ...Array.from({ length: 28 }, (_, l) => `t${two(l)}.bin`)], got = [];
+  await getAll(files.map((f) => base + f), (d, i) => { got[i] = buf(d.byteLength); device.queue.writeBuffer(got[i], 0, d); }, progress);
   const eyeW = got[0], VW = got.slice(1, 25), TW = got.slice(25);
   const runLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: 4, buffer: {} }] }), mods = new Map(), layouts = new Map(), sized = (n) => { const b = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); device.queue.writeBuffer(b, 0, new Uint32Array([n])); return { b, g: device.createBindGroup({ layout: runLayout, entries: [{ binding: 0, resource: { buffer: b } }] }) }; };
   const pipe = async (code, constants = {}) => { if (!mods.has(code)) { mods.set(code, device.createShaderModule({ code })); layouts.set(code, device.createBindGroupLayout({ entries: [...code.matchAll(/@binding\((\d)\) var<storage, (\w+)>/g)].map((m) => ({ binding: +m[1], visibility: 4, buffer: { type: m[2] === 'read' ? 'read-only-storage' : 'storage' } })) })); } const l = layouts.get(code), run = code.includes('struct Run'); return { l, run, p: await device.createComputePipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: run ? [l, runLayout] : [l] }), compute: { module: mods.get(code), constants } }) }; };
@@ -101,7 +102,7 @@ export async function createWords(base = 'assets/emb/') {
   return { photo: V.photo, from: V.head.length,
     name: (i) => { const w = V.list[i]; return w ? un.decode(Uint8Array.from([...w].map((c) => back.get(c)))).replace(/\n/g, '↵').trim() || '·' : i === 151644 ? 'start' : i === 151645 ? 'end' : i === 151643 ? 'finish' : i === 151655 ? '' : '·'; },
     ids(text) { return [...V.head, ...cut(text).slice(0, 63 - V.head.length - V.tail.length), ...V.tail]; },
-    async rows(ids) { await Promise.all([...new Set(ids.map((i) => i >> 10))].map(async (k) => { if (!parts.has(k)) parts.set(k, fetch(`${base}words/${String(k).padStart(3, '0')}.bin`).then((r) => { if (!r.ok) throw new Error('words'); return r.arrayBuffer(); })); parts.set(k, await parts.get(k)); })); const out = new Float32Array(ids.length * D); ids.forEach((i, t) => { const b = parts.get(i >> 10), r = i & 1023, full = Math.floor(b.byteLength / (D + D / 16)), w = new Int8Array(b, r * D, D), s = new Uint16Array(b, full * D + r * D / 16, D / 32); for (let j = 0; j < D; j++) out[t * D + j] = w[j] / 127 * real(s[j >> 5]); }); return out; } };
+    async rows(ids) { await Promise.all([...new Set(ids.map((i) => i >> 10))].map(async (k) => { if (!parts.has(k)) parts.set(k, file(`${base}words/${String(k).padStart(3, '0')}.bin`)); parts.set(k, await parts.get(k)); })); const out = new Float32Array(ids.length * D); ids.forEach((i, t) => { const b = parts.get(i >> 10), r = i & 1023, full = Math.floor(b.byteLength / (D + D / 16)), w = new Int8Array(b, r * D, D), s = new Uint16Array(b, full * D + r * D / 16, D / 32); for (let j = 0; j < D; j++) out[t * D + j] = w[j] / 127 * real(s[j >> 5]); }); return out; } };
 }
 // where the pieces of a photo prompt stand: words in line, the photo's 14 x 14 pieces as a square, then on after it
 export const places = (ids) => { const o = []; let n = 0, k = 0; for (const i of ids) { if (i === 151655) { o.push([n, n + ((k / 14) | 0), n + k % 14]); if (++k === 196) n += 14; } else { o.push([n, n, n]); n++; } } return o; };

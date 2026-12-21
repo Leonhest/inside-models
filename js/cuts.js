@@ -1,6 +1,6 @@
 // Turning parts off, and how the rest responds. The model really runs without them; the untouched model runs on the same photo to compare with.
-import { $ } from './stage.js?v=18';
-import { section } from './switch.js?v=3';
+import { $ } from './stage.js?v=30';
+import { section } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
 // nets: those whose engine can do this. N: { list, only, panel, paint, say, name, marks }
 export function createCuts(all, N) {

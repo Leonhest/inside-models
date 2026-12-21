@@ -1,9 +1,9 @@
 // The three tabs, the same on every page: Network (the page itself), Grouping (how the model groups the patches of a photo) and Groceries (64 products placed by what the model finds alike).
 import { picture } from './picture.js?v=1';
 import { own } from './own.js';
-import { $, button, press, choice, carry, brought } from './stage.js?v=18';
+import { $, button, press, choice, carry, brought } from './stage.js?v=30';
 import { createGroups } from './groups.js?v=6';
-import { PHOTOS, SHELF, clamp, image, put, has, choose, square, webcam, NOPIC, NOCAM } from './photo.js?v=6';
+import { PHOTOS, SHELF, clamp, image, put, has, choose, square, webcam, NOPIC, NOCAM } from './photo.js?v=18';
 import { wake } from './rest.js?v=1';
 const SPOTS = { moon: [['Visor', 65, 11], ['Boot', 61, 70], ['Flag', 76, 17], ['Shadow', 39, 86], ['Footprint', 31, 117], ['Lander', 125, 97], ['Sky', 15, 5]], spacewalk: [['Visor', 85, 27], ['Boot', 41, 66], ['Flag', 87, 41], ['Jetpack', 58, 38], ['Cloud', 76, 83], ['Ocean', 76, 104], ['Space', 13, 18]], earth: [['Sahara', 40, 22], ['Madagascar', 72, 54], ['Antarctica', 63, 109], ['Storm', 65, 79], ['Ocean', 63, 63], ['Space', 4, 4]], groceries: [['Milk', 7, 104], ['Oat drink', 53, 104], ['Ice pops', 86, 40], ['Washing powder', 56, 55], ['Peanut butter', 120, 55], ['Margarine', 88, 23], ['Chocolate', 87, 88], ['Brown cheese', 21, 40]] }, WHOLE = Object.fromEntries(PHOTOS), NAMES = Object.keys(SHELF), LABEL = Array(64); NAMES.forEach((n, k) => SHELF[n].forEach((i) => { LABEL[i] = k; }));
 const make = (html, parent, before = null) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const e = t.content.firstChild; parent.insertBefore(e, before); return e; }, near1 = (list, d) => list.filter(([, j]) => j !== d).sort((a, b) => b[0] - a[0]);

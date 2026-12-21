@@ -13,7 +13,7 @@ class Keep(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         name = self.path[1:]
-        if self.headers.get("Origin") != PAGE or not (m := re.fullmatch(r"(emb|sig|ijepa|vid|vlm)/([a-z0-9_-]+\.(?:bin|json))", name)): return self.answer(403)
+        if self.headers.get("Origin") != PAGE or not (m := re.fullmatch(r"(live|emb|sig|ijepa|vid|vlm)/([a-z0-9_-]+\.(?:bin|json))", name)): return self.answer(403)
         to = TO / m[1] / "saved" / m[2]; to.parent.mkdir(exist_ok=True); to.write_bytes(self.rfile.read(int(self.headers["Content-Length"]))); self.answer(200)
 
     def log_message(self, *a): pass

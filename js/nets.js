@@ -1,17 +1,17 @@
 // One or more networks above each other, the same on every page. Point at a dot: the photo shows where it fires or looks. Click: it stays.
-import { $, button, press, count, stage } from './stage.js?v=18';
-import { HI, WI } from './network.js?v=29';
-import { createCuts } from './cuts.js?v=10';
-import { cross } from './switch.js?v=3';
+import { $, button, press, count, stage } from './stage.js?v=30';
+import { HI, WI } from './network.js?v=30';
+import { createCuts } from './cuts.js?v=22';
+import { cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), STEP = 3.75;
 export const LIT = { word: ['Lit words make it fire.', 'Lit words are where it looks.'], photo: ['Bright patches make it fire.', 'Bright: where it looks.'] };
 // info: [name, what it does] for each; main: the longest one; sees: those that get the photo; words: those that get words; blind(n): it did not get the patch that is pointed at; ends: labels at both ends
-export function createNets(device, format, nets, { info, main = nets[0], mid = [9.6, 8, 11], far, sees = [nets[0]], words = [], shown = () => true, paint, say, onPatch = () => {}, onKeep = () => {}, blind = () => false, parts }) {
+export function createNets(device, format, nets, { info, main = nets[0], mid = [9.6, 8, 11], far, view = null, beside = false, sees = [nets[0]], words = [], shown = () => true, paint, say, onPatch = () => {}, onKeep = () => {}, blind = () => false, parts }) {
   for (const n of nets) n.on = true; let want = 0, onPic = false, cuts = null; const LAST = main.blocks, solo = nets.length === 1;
   const picked = () => nets.find((n) => n.pin), only = () => main.layers, single = () => (only().size === 1 ? [...only()][0] : -1), list = () => nets.filter((n) => n.on && shown(n));
   const poses = (s) => { const k = s.wide(), l = single(), q = list(), n = l < 0 ? q.length : q.filter((x) => l < x.blocks).length || 1; if (l >= 0) { const p = { x: main.xA(l), y: -.4, z: .9, dist: [0, 16, 22, 31][n] * k }; return { angle: { ...p, yaw: Math.PI / 2 - .12, pitch: .06 }, front: { ...p, yaw: Math.PI / 2, pitch: 0 }, side: { ...p, yaw: 0, pitch: 0 }, top: { ...p, yaw: 0, pitch: 1.5 } }; }
-    const d = far[n] * k; return { angle: { x: mid[0], y: -1.1, z: 0, yaw: .62, pitch: .14, dist: d }, front: { x: mid[1], y: -.6, z: 0, yaw: Math.PI / 2, pitch: 0, dist: d }, side: { x: mid[2], y: -1.2, z: 0, yaw: 0, pitch: 0, dist: d }, top: { x: mid[2], y: 0, z: 1.2, yaw: 0, pitch: 1.5, dist: d } }; };
+    const d = far[n] * k; return { angle: view ? { ...view, dist: view.dist * d } : { x: mid[0], y: -1.1, z: 0, yaw: .62, pitch: .14, dist: d }, front: { x: mid[1], y: -.6, z: 0, yaw: Math.PI / 2, pitch: 0, dist: d }, side: { x: mid[2], y: -1.2, z: 0, yaw: 0, pitch: 0, dist: d }, top: { x: mid[2], y: 0, z: 1.2, yaw: 0, pitch: 1.5, dist: d } }; };
   const fly = (n, d, near) => { const [x, y, z] = n.place(d); s.rig.go({ x, y: y + n.lift, z, dist: near }); };
   const s = stage(device, format, { depth: true, poses, hover(m) { if (m) return; for (const n of nets) { n.mouse = null; point(n, null); } if (onPic) { onPic = false; onPatch(-1); } }, click() { if (onPic) onKeep(); else want = 20; }, focus() { const n = nets.find((n) => n.hover) ?? picked(), d = n && (n.hover ?? n.pin); d ? fly(n, d, d.mode === 1 ? 2.6 : 4) : s.home(); } });
   function point(n, d) { if (d?.dot === n.hover?.dot) return; n.hover = d; s.canvas.classList.toggle('hit', onPic || nets.some((q) => q.hover)); if (!d && !n.pin) n.probe = null; n.send(); paint(); say(); wake(); }
@@ -26,7 +26,7 @@ export function createNets(device, format, nets, { info, main = nets[0], mid = [
   [['a', 'Attention', parts[0]], ['n', 'Neurons', parts[1]]].forEach(([c, t, d], k) => { const b = button('', $('#parts'), () => { const v = !main.parts[k]; if (!v && !main.parts[1 - k]) return; for (const n of nets) n.parts[k] = v; press(b, v); wake(); }), e = document.createElement('b'); b.className = c; e.textContent = t; b.append(e, d); press(b, true); });
   const blockEls = [button('All', $('#blocks'), () => isolate(null)), ...Array.from({ length: LAST }, (_, l) => button(String(l + 1), $('#blocks'), (e) => isolate(l, e.shiftKey || e.metaKey || e.ctrlKey)))]; press(blockEls[0], true);
   function isolate(l, add) { const was = single(), q = only(); if (l === null) q.clear(); else if (add) { q.has(l) ? q.delete(l) : q.add(l); } else if (was === l) q.clear(); else { q.clear(); q.add(l); } for (const n of nets) { if (n !== main) { n.layers.clear(); q.forEach((x) => n.layers.add(x)); } n.stand = single() >= 0 ? main.xA(single()) : undefined; } blockEls.forEach((b, i) => press(b, i ? q.has(i - 1) : !q.size)); if (was >= 0 && single() >= 0) s.rig.go({ x: poses(s).angle.x }); else s.home(); panel(); cuts?.show(); wake(); }
-  nets.forEach((n, i) => { const up = (y) => n.lift + y, on = () => list().includes(n); if (!solo) s.tag(`${info[i][0]} · ${info[i][1]}`, () => (!on() || only().size > 1 ? null : single() >= 0 ? (single() < n.blocks ? [main.xA(single()), up(HI / 2 + .25), 0] : null) : [3.4, up(HI / 2 + .42), WI / 2])).className = 'name';
+  nets.forEach((n, i) => { const up = (y) => n.lift + y, on = () => list().includes(n); if (!solo) { const b = s.tag('', () => { b.dataset.from = single() >= 0 && !beside ? '-50%' : beside ? '-100%' : '0'; return !on() || only().size > 1 ? null : single() >= 0 ? (single() < n.blocks ? beside ? [main.xA(single()), up(.35), -5.5] : [main.xA(single()), up(HI / 2 + .25), 0] : null) : beside ? [0, up(.35), -HI / 2 - .2] : [n.xA(0), up(HI / 2 + .62), -WI / 2]; }), d = document.createElement('small'); b.className = beside ? 'name side_' : 'name'; b.append(info[i][0], d); d.textContent = info[i][1]; }
     if (sees.includes(n)) s.tag('Photo', () => (on() && !only().size && (n === list().at(-1) || solo) ? [0, up(-HI / 2 - .22), 0] : null)); if (solo) s.tag('Output', () => (only().size ? null : [n.end, up(-HI / 2 - .22), 0]));
     for (let l = 0; l < n.blocks; l++) s.tag(String(l + 1), () => { if (!on() || (only().size ? !only().has(l) : list().filter((q) => l < q.blocks).at(-1) !== n || (n.blocks > 12 && l % 3 && l !== n.blocks - 1))) return null; const q = n.sheet(l); return [(q[0] + q[1]) / 2, up(-HI / 2 - .22), single() >= 0 ? 0 : WI / 2]; }, (e) => isolate(l, e.shiftKey)); });
   // a head that was kept, seen from the patch under the pointer

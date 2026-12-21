@@ -1,6 +1,7 @@
 // A saved run of a large model: what every dot showed for the ready photos and words, so the page works without downloading the model.
 // Made by tools/saved_make.html. An engine here has the same shape as the real one, but it only hands out what was saved: js/network.js reads levels instead of raw numbers.
-import { $, button } from './stage.js?v=18';
+import { file } from './files.js?v=1';
+import { $, button } from './stage.js?v=30';
 export const live = new URLSearchParams(location.search).has('live');
 // the way over to the real model, with its size on it
 export function offer(size, why = 'Downloads the model, so you can use your own photos and words') { const d = document.createElement('div'); d.className = 'net chips'; $('#about').after(d); button(`Run it live · ${size}`, d, () => { try { sessionStorage.setItem('load ' + location.pathname, 1); } catch {} location.search = '?live'; }).title = why; }
@@ -8,7 +9,7 @@ export function offer(size, why = 'Downloads the model, so you can use your own 
 export const expose = (o) => { if (location.hostname === 'localhost') window.inside = o; };
 
 // a file is fetched once, asked for early or not, and handed over once
-const waiting = new Map(), get = async (url, seen) => { const r = await fetch(url); if (!r.ok) throw new Error(url); const all = +r.headers.get('Content-Length'), parts = []; let got = 0; for (const d = r.body.getReader(); ;) { const { done, value } = await d.read(); if (done) break; parts.push(value); got += value.length; seen?.(all ? got / all : 0); } return new Blob(parts); };
+const waiting = new Map(), get = async (url, seen) => new Blob([await file(url, seen)]);
 export const early = (url, seen) => { if (!waiting.has(url)) { const p = get(url, seen); p.catch(() => waiting.delete(url)); waiting.set(url, p); } return waiting.get(url); };
 export const take = async (url) => { const p = early(url); try { return await p; } finally { waiting.delete(url); } };
 // unpacks a file straight into places: [buffer of the graphics card, bytes, from] or [array of bytes]. Stops when old() says something newer was chosen

@@ -22,7 +22,7 @@ The model files (6.2 GB) are not in git. The page fetches what it needs, one mod
 | `js/network.js`, `js/groups.js` | the two views |
 | `js/rig.js` | camera controls |
 | `js/dinopage.js` | this page; what it shares with the others is below |
-| `tools/live_weights.py`, `tools/live_map.py` | weights (171 MB) and neuron positions (about 20 minutes, pictures in `.local/ref`) |
+| `tools/live_weights.py`, `tools/live_map.py` | weights (171 MB, 88 MB after `pack8.py`) and neuron positions (about 20 minutes, pictures in `.local/ref`) |
 
 Another photo, about 6 minutes:
 
@@ -70,7 +70,7 @@ Connections in DINOv3 (`js/links.js`): how much of what one head or neuron write
 
 ## AlexNet
 
-`alexnet.html` (`js/alexnetpage.js`, `js/alexnet.js` is the model): AlexNet live in the browser, 16 bits a number (122 MB in `assets/alexnet`); `?test` compares it with PyTorch. Weights: `alexnet-owt-7be5be79.pth` from download.pytorch.org in `.local/alexnet/` (PyTorch's version, one column instead of the two of 2012). `tools/alexnet.py` exports it.
+`alexnet.html` (`js/alexnetpage.js`, `js/alexnet.js` is the model): AlexNet live in the browser (65 MB in `assets/alexnet`); `?test` compares it with PyTorch. Weights: `alexnet-owt-7be5be79.pth` from download.pytorch.org in `.local/alexnet/` (PyTorch's version, one column instead of the two of 2012). `tools/alexnet.py` exports it.
 
 The first filters are drawn as they are. For the neurons and names of blocks 6 to 8, the photo shows which places push the number up: the slope back to what block 5 hands on, times its value there. Grouping has blocks 1 to 5 only, since later ones have no places. Groceries uses block 7.
 
@@ -118,9 +118,11 @@ Nearest crop is the same product: Qwen 64 of 64, DINOv3 61, SigLIP 2 60. A word 
 
 `search.html`, `siglip.html`, `ijepa.html`, `video.html` and `sees.html` open on a saved run of the model: the ready photos (one view of each product), clips, words and settings, a few MB at a time. `?live` loads the real model, for your own photos, videos, words and questions, and for covering, switching off and connections.
 
+`index.html` runs DINOv3 live, but on a graphics card without 16-bit numbers (`shader-f16`) it opens on a saved run instead; `?saved` shows that anywhere.
+
 What is kept is the level each dot is drawn with, in 64 steps, for every patch you can point at. `js/saved.js` reads a saved run into the same 3D view, `js/savedmodels.js` gives each one the calls its page makes to the real engine, `js/savedqwen.js` is Qwen's. For a clip, where a patch looks is kept within its own moment (22 steps) and fetched when you point at one; for another moment you see the average.
 
-To make them again: `python3 tools/saved_keep.py`, then open `/tools/saved_make.html?page=search` (or `siglip`, `ijepa`, `video`, `sees`) and wait for DONE. It drives the real page, so it needs nothing changed when a page gets a new photo or word.
+To make them again: `python3 tools/saved_keep.py`, then open `/tools/saved_make.html?page=search` (or `dino`, `siglip`, `ijepa`, `video`, `sees`) and wait for DONE. It drives the real page, so it needs nothing changed when a page gets a new photo or word.
 
 ## I-JEPA
 
@@ -145,6 +147,8 @@ Groceries uses the last block (28 of 64). After block 23 it is 59; probably the 
 ## Publishing
 
 - **Pages**: Vercel serves this repository as it is and sends `assets/**/*.bin` on to the file server (`vercel.json`). `.vercelignore` keeps the tools out.
+- **Smaller weights**: after an export script for DINOv3, SigLIP 2, ResNet or AlexNet, run `.venv/bin/python tools/pack8.py`. It stores them in 8 bits, with one scale for every 64 numbers; the pages turn them back into 16 bits on arrival. Every download goes through `js/files.js`: six at a time, and one that freezes is asked for again.
+- **Scripts**: after changing imports or version numbers, run `python3 tools/preload.py`, so that each page fetches all its scripts at once.
 - **Model files**: `python3 tools/publish.py` packs new and changed ones into a bucket and writes `worker/index.json`; then `cd worker && npx wrangler deploy`.
 - On the public site, models over 200 MB (20 MB on a phone) wait for a click before they download.
 - `js/own.js`: a further trained DINOv3 of your own can be added in `internal/`, on your own computer only.
@@ -160,6 +164,5 @@ The code is MIT (`LICENSE`). The models are not ours, and are changed only in ho
 | V-JEPA 2 ViT-L, Meta | [MIT](licences/V-JEPA-2.txt) |
 | SigLIP 2 B/16, Google · Qwen3.5-0.8B and Qwen3-VL-Embedding-2B, Alibaba | [Apache 2.0](licences/Apache-2.0.txt) |
 | AlexNet and ResNet-50 weights, torchvision | [BSD 3-Clause](licences/torchvision.txt) |
-| three.js | [MIT](licences/three.js.txt) |
 
 Photos of the Moon, the spacewalk and Earth: NASA, public domain. The grocery photos come from Smart-Checkout and the clips from Leon Hesthaug; the MIT licence does not cover them.

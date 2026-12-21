@@ -1,5 +1,6 @@
 // Qwen3.5-0.8B written directly for WebGPU: 12 vision blocks on 28 x 28 patches, 24 language layers, 8-bit weights.
 // Six language layers look back at everything (attention); the other 18 keep a running memory of 16 sheets, 128 x 128 numbers each.
+import { files as getAll } from './files.js?v=1';
 export const EYE = 12, TEXT = 24, SEE = 196, MAX = 384, NEURONS = 3584, WORDS = 248320, IMAGE = 248056; export const isLook = (l) => l % 4 === 3;
 export const CELLS = { look: SEE, memo: 4096 };                      // what one word leaves per layer, besides its neurons
 const P = 784, W = 768, D = 1024, B = (n, kind, t = 'vec4<f32>') => `@group(0) @binding(${n}) var<storage, ${kind}> `, RO = 'read', RW = 'read_write';
@@ -116,8 +117,8 @@ const WRITES = B(0, RO) + `a: array<vec4<u32>>;\n` + B(1, RO) + `e: array<f32>;\
 
 export async function createVLM(device, base = 'assets/vlm/', progress = () => {}) {
   const meta = await fetch(base + 'meta.json?v=2').then((r) => r.json()), S = GPUBufferUsage, buf = (n, x = 0) => device.createBuffer({ size: n, usage: S.STORAGE | S.COPY_DST | S.COPY_SRC | x });
-  const files = ['eyes.bin', ...Array.from({ length: EYE }, (_, l) => `v${String(l).padStart(2, '0')}.bin`), ...Array.from({ length: TEXT }, (_, l) => `t${String(l).padStart(2, '0')}.bin`), 'e0.bin', 'e1.bin', 'e2.bin', 'e3.bin'], got = []; let done = 0;
-  await Promise.all([0, 1, 2].map(async (k) => { for (let i = k; i < files.length; i += 3) { const r = await fetch(base + files[i] + '?v=2'); if (!r.ok) throw new Error(files[i]); const d = await r.arrayBuffer(); got[i] = buf(d.byteLength); device.queue.writeBuffer(got[i], 0, d); progress(++done / files.length); } }));
+  const files = ['eyes.bin', ...Array.from({ length: EYE }, (_, l) => `v${String(l).padStart(2, '0')}.bin`), ...Array.from({ length: TEXT }, (_, l) => `t${String(l).padStart(2, '0')}.bin`), 'e0.bin', 'e1.bin', 'e2.bin', 'e3.bin'], got = [];
+  await getAll(files.map((f) => `${base}${f}?v=2`), (d, i) => { got[i] = buf(d.byteLength); device.queue.writeBuffer(got[i], 0, d); }, progress);
   const [eyes, ...rest] = got, VW = rest.slice(0, EYE), TW = rest.slice(EYE, EYE + TEXT), EW = rest.slice(EYE + TEXT), { eyes: EO, eye: O, look: LO, memo: MO, words: WO } = meta.at;
   // ---- shaders. Group 1 holds the size of this run; pipelines are shared by all layers of a kind.
   const runLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: 4, buffer: { hasDynamicOffset: true } }] }), runs = device.createBuffer({ size: 256 * 4, usage: S.UNIFORM | S.COPY_DST }), runGroup = device.createBindGroup({ layout: runLayout, entries: [{ binding: 0, resource: { buffer: runs, size: 16 } }] }), mods = new Map(), layouts = new Map();
