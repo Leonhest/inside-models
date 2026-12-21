@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside V-JEPA 2</title>
+<meta name="description" content="V-JEPA 2 watches a clip, guesses the part you hide and names the action, live on your GPU.">
+<meta name="theme-color" content="#060708">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=28">
+</head>
+<body class="loading model clip" data-view="network">
+<canvas id="gl" tabindex="0" aria-label="3D view. Point at a dot to see what it is, drag to turn, right-drag to move, scroll to zoom."></canvas>
+<div id="labels" class="net"></div>
+<nav id="pages" aria-label="Models"></nav>
+<div id="load" role="status"><span id="msg">Loading the model, 400 MB</span><i id="bar"></i></div>
+
+<header>
+  <h1>Inside <em>V-JEPA 2</em></h1>
+  <div class="seg" id="views" role="group" aria-label="View"></div>
+  <p id="about"></p>
+  <div class="net chips" id="nets"></div>
+  <div class="net" id="parts" role="group" aria-label="Show"></div>
+</header>
+
+<section id="left">
+  <div class="net" id="pick" hidden><b></b><p></p><div class="chips" id="tools"></div></div>
+  <div class="net" id="only"><span class="lab">Show only block <small>shift-click to add more · arrow keys step through</small></span><div class="chips tight" id="blocks"></div></div>
+  <div><span class="lab">Camera <small>drag turns · right-drag moves · scroll zooms · double-click flies there · WASD + QE</small></span><div class="chips" id="cams"></div></div>
+</section>
+
+<section id="dock">
+  <div id="cards" class="net"><figure><figcaption id="cap">Its guess</figcaption><div class="card"><canvas id="v1" width="640" height="640"></canvas></div></figure><figure><figcaption>What it sees</figcaption><div class="card"><canvas id="v0" width="640" height="640"></canvas></div></figure></div>
+  <div class="side net">
+    <div id="clock"><button type="button" id="play">Pause</button><div id="moments" class="chips" role="group" aria-label="Moment"></div></div>
+    <p class="hint" id="hint"></p>
+    <div><span class="lab" id="from">It thinks this is<small>it knows 174 actions, mostly by hands</small></span><ol id="acts"></ol></div>
+    <div><span class="lab">Hide <small>and let it guess</small></span><div class="chips" id="hide"></div></div>
+    <div><span class="lab">Clip</span><div class="chips" id="clips"></div></div>
+    <div><span class="lab">Photo <small>shown as a clip where nothing moves</small></span><div class="chips" id="src"></div></div>
+    <div id="shelf" hidden><span class="lab">Product <small>click again for another view of it</small></span><div class="chips"></div></div>
+    <button type="button" id="snap" hidden>Record 3 seconds</button><input type="file" id="file" accept="video/*" hidden>
+  </div>
+</section>
+<footer>V-JEPA 2 ViT-L, Meta AI · clips: Leon Hesthaug · photos: NASA and Smart-Checkout · <a href="https://github.com/Leonhest/inside-models">Code and licences</a></footer>
+<script type="importmap">{ "imports": { "three": "./js/three.module.js" } }</script>
+<script type="module" src="js/videopage.js?v=5"></script>
+</body>
+</html>

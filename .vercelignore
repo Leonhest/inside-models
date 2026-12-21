@@ -1,0 +1,9 @@
+internal
+.local
+.venv
+.wrangler
+tools
+worker
+assets/**/*.bin
+*.py
+.env*

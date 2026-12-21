@@ -1,0 +1,22 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Engine test</title><pre id="o">running</pre><script type="module">
+import { createEngine, T, W, M } from '../js/engine.js?v=4';
+const out = []; window.result = null;
+try {
+const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+const device = await ad.requestDevice({ requiredFeatures: ['shader-f16'], requiredLimits: { maxStorageBufferBindingSize: 268435456, maxBufferSize: 268435456 } });
+device.onuncapturederror = (e) => out.push('GPU error ' + e.error.message.slice(0, 600));
+const E = await createEngine(device, '../assets/live/');
+const alt = location.search.includes('own'), R = alt ? '../internal/weights/' : '../assets/live/'; if (alt) await E.attention(R); if (location.search.includes('back')) { await E.attention('../internal/weights/'); await E.attention(null); }
+const img = await createImageBitmap(await (await fetch('../assets/live/test.png')).blob()); const c = new OffscreenCanvas(224, 224).getContext('2d'); c.drawImage(img, 0, 0);
+E.input(c.getImageData(0, 0, 224, 224).data);
+const hid = new Float32Array(await (await fetch(R + 'test_hidden.bin')).arrayBuffer()), acts = new Float32Array(await (await fetch(R + 'test_acts.bin')).arrayBuffer());
+const go = (f) => { const e = device.createCommandEncoder(), p = e.beginComputePass(); f(p); p.end(); device.queue.submit([e.finish()]); };
+const half = (b) => new Float16Array(b);
+const cmp = (a, b, n, o) => { let d = 0, x = 0, y = 0, z = 0, worst = 1; for (let t = 0; t < T; t++) { let dd = 0, xx = 0, yy = 0; for (let i = 0; i < n; i++) { const p = a[t * n + i], q = b[o + t * n + i]; dd += p * q; xx += p * p; yy += q * q; } worst = Math.min(worst, dd / Math.sqrt(xx * yy)); d += dd; x += xx; y += yy; } return worst.toFixed(6); };
+go((p) => E.embedPass(p)); out.push('embed ' + cmp(new Float32Array(await E.read(E.X[0])), hid, W, 0));
+if (location.search.includes('dbg')) for (let i = 0; i < E.steps[0].length; i++) { go((p) => E.run(p, [E.steps[0][i]])); const st = []; for (const [k, b] of Object.entries(E.dbg)) { const d = await E.read(b), v = k === 'mid' || k === 'prob' || k === 'cs' ? new Float32Array(d) : new Float16Array(d); let bad = 0, mx = 0, first = -1; v.forEach((q, j) => { if (!Number.isFinite(q)) { bad++; if (first < 0) first = j; } else mx = Math.max(mx, Math.abs(q)); }); st.push(`${k} max ${mx.toFixed(2)} bad ${bad}@${first}`); } out.push(i + ': ' + st.join(' | ')); }
+for (let l = 0; l < 12; l++) { go((p) => E.blockPass(p, l)); out.push(`block ${l + 1}: output ${cmp(new Float32Array(await E.read(E.X[l + 1])), hid, W, (l + 1) * T * W)}  neurons ${cmp(half(await E.read(E.act)), acts, M, l * T * M)}`); }
+await device.queue.onSubmittedWorkDone(); const t0 = performance.now(); for (let k = 0; k < 20; k++) go((p) => { E.embedPass(p); for (let l = 0; l < 12; l++) E.blockPass(p, l); E.finalPass(p); }); await device.queue.onSubmittedWorkDone(); out.push(((performance.now() - t0) / 20).toFixed(1) + ' ms per full pass');
+} catch (e) { out.push(String(e.stack || e)); }
+window.result = out; document.querySelector('#o').textContent = out.join('\n');
+</script>

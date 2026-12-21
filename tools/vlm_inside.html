@@ -1,0 +1,17 @@
+<!doctype html><title>look inside, against PyTorch</title><pre id="o">running</pre><script type="module">
+import { createVLM, EYE, TEXT } from '../js/vlm.js?v=7'; import { createWords } from '../js/words.js?v=1';
+const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), d = await a.requestDevice(); const errs = []; d.onuncapturederror = (e) => errs.push(e.error.message.slice(0, 500));
+const v = await createVLM(d, '../assets/vlm/'), W = await createWords('../assets/vlm/words.json'), R = await fetch('../assets/vlm/inside.json').then((r) => r.json()); v.allow(W.plain());
+const far = (x, y) => { let p = 0, q = 0; y.forEach((t, i) => { p += (x[i] - t) ** 2; q += t * t; }); return +Math.sqrt(p / q).toPrecision(3); }, N = 3584, res = {};
+const t = await v.test(); res.old = [t.see[0], Math.max(...t.layers), t.logits[0], t.same];
+// read the question once more, so the stores hold only that
+const ids = v.meta.test.ids; v.start(ids); const look = []; for (let l = 0; l < TEXT; l++) { v.layer(l); if (l % 4 === 3) look.push(...new Float32Array(await v.read([[v.seen[l], 0, 8 * 196 * 4]]))); } v.done();
+res.glance = far(await v.glance(ids.length - 1), look); let k = performance.now(); let w = await v.wires(14, 618); res.wireMs = performance.now() - k | 0;
+for (const [n, m] of [['into3', 3], ['into12', 12], ['out20', 20], ['out23', 23]]) res[n] = far(w.subarray(m * N), R[n]);
+w = await v.wires(5, 100, true); res.eyeInto = far(w.subarray(2 * 3072), R.eyeInto); res.eyeOut = far(w.subarray(9 * 3072), R.eyeOut);
+res.column = far(await v.column(14, 618), R.column); res.piece = far((await v.piece(70)).subarray(9 * N), R.piece);
+k = performance.now(); let e = await v.eyesAgain({ layer: 5, neuron: 100 }); res.eyesMs = performance.now() - k | 0; res.eyeMap = far(e.map, R.eyeMap); res.eyeAll = far(e.fire.subarray(7 * 6144), R.eyeAll); e = await v.eyesAgain({ piece: 70 }); res.eyeFire = far(e.fire.subarray(7 * 6144), R.eyeFire);
+res.sums = [0, 5, 143].map((h) => +e.look.subarray(h * 784, h * 784 + 784).reduce((p, q) => p + q, 0).toFixed(5));
+res.says = (await v.says(14, 618, 1, 6)).list.map(([i, y]) => W.one(i) + ' ' + y.toFixed(2)); res.top = R.top.map(W.one); res.last = [W.one((await v.call([[24, ids.length - 1 - ids.indexOf(248056)]], true))[0]), W.one(v.meta.test.out[0])];
+res.errs = errs; window.result = res; window.v = v; window.W = W; document.querySelector('#o').textContent = JSON.stringify(res, null, 1);
+</script>

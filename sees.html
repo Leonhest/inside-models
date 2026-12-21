@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside Qwen</title>
+<meta name="description" content="Qwen3.5 looks at a photo and answers your question, live on your GPU. See every step inside.">
+<meta name="theme-color" content="#060708">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=28">
+</head>
+<body class="loading model sees" data-view="network">
+<canvas id="gl" tabindex="0" aria-label="3D view. Point at a dot to see what it is, drag to turn, right-drag to move, scroll to zoom."></canvas>
+<div id="labels" class="net"></div>
+<nav id="pages" aria-label="Models"></nav>
+<div id="load" role="status"><span id="msg">Loading the model, 890 MB</span><i id="bar"></i></div>
+
+<header>
+  <h1>Inside <em>Qwen</em></h1>
+  <div class="seg" id="views" role="group" aria-label="View"></div>
+  <p id="about"></p>
+  <div class="net chips" id="nets"></div>
+  <div class="net" id="parts" role="group" aria-label="Show"></div>
+</header>
+
+<section id="left">
+  <div class="net" id="pick" hidden><b></b><p></p><div class="chips tight" id="heads"></div><div class="chips" id="tools"></div></div>
+  <div class="net" id="only"><span class="lab">Show only block <small>shift-click to add more · arrow keys step through</small></span><div class="chips tight" id="eyeLayers"></div><div class="chips tight" id="textLayers"></div></div>
+  <div><span class="lab">Camera <small>drag turns · right-drag moves · scroll zooms · double-click flies there · WASD + QE</small></span><div class="chips" id="cams"></div></div>
+</section>
+
+<section id="dock">
+  <div class="card net" id="card"><canvas id="view" width="1024" height="1024"></canvas></div>
+  <div class="side net">
+    <p class="hint" id="hint"></p>
+    <div><span class="lab">Ask about the photo</span><form class="ask" id="ask"><input id="question" maxlength="120" autocomplete="off" aria-label="Your question" placeholder="Ask about the photo"><button>Ask</button></form></div>
+    <div id="text" aria-live="polite"></div>
+    <div class="chips" id="acts"></div>
+    <div><span class="lab">Photo</span><div class="chips" id="src"></div></div>
+    <div id="shelf" hidden><span class="lab">Product <small>click again for another view of it</small></span><div class="chips"></div></div>
+    <div class="chips" id="extra"></div>
+  </div>
+</section>
+<footer>Qwen3.5-0.8B in 8 bits, Alibaba · it is small and often wrong · photos: NASA and Smart-Checkout · <a href="https://github.com/Leonhest/inside-models">Code and licences</a></footer>
+<script type="importmap">{ "imports": { "three": "./js/three.module.js" } }</script>
+<script type="module" src="js/seespage.js?v=5"></script>
+</body>
+</html>

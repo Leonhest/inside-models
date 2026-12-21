@@ -1,0 +1,12 @@
+# internal/ holds a model that must never leave this computer
+/internal/
+.local/
+.venv/
+__pycache__/
+.vercel/
+.wrangler/
+.DS_Store
+.env*
+# the model files are too big for git: tools/publish.py puts them in a bucket
+/assets/**/*.bin
+worker/node_modules

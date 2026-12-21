@@ -1,0 +1,2 @@
+<!doctype html><meta charset="utf-8"><title>Side by side</title><style>body{margin:0;background:#333;display:flex;gap:20px;padding:10px;flex-wrap:wrap}iframe{border:0;width:1440px;height:820px;flex:none}</style>
+<body><script>for (const p of new URLSearchParams(location.search).get('p').split(',')) { const f = document.createElement('iframe'); f.src = '/' + p.replace('~', '#'); document.body.append(f); }</script>

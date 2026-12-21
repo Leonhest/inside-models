@@ -1,0 +1,13 @@
+<!doctype html><title>SigLIP 2, against PyTorch</title><pre id="o">running</pre><script type="module">
+import { createEngine, W } from '../js/engine.js?v=4'; import { createText } from '../js/gemma.js?v=1';
+const errs = [], a = await navigator.gpu.requestAdapter(), d = await a.requestDevice({ requiredFeatures: ['shader-f16'] }); d.onuncapturederror = (e) => errs.push(e.error.message.slice(0, 600));
+const A = '../assets/sig/', J = await fetch(A + 'test.json').then((r) => r.json()), hid = new Float32Array(await fetch(A + 'test_hidden.bin').then((r) => r.arrayBuffer())), far = (x, y) => { let p = 0, q = 0; y.forEach((t, i) => { p += (x[i] - t) ** 2; q += t * t; }); return +Math.sqrt(p / q).toPrecision(3); }, dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0), res = {};
+const pass = (f) => { const e = d.createCommandEncoder(), p = e.beginComputePass(); f(p); p.end(); d.queue.submit([e.finish()]); };
+try {
+const E = await createEngine(d, A, () => {}, 'eyes'), Q = await createEngine(d, A + 'words/', () => {}, 'words'), t = await createText(A + 'words/');
+const img = await createImageBitmap(await fetch('../assets/live/test.png').then((r) => r.blob()), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(224, 224).getContext('2d'); c.drawImage(img, 0, 0); E.input(c.getImageData(0, 0, 224, 224).data);
+pass((p) => { E.embedPass(p); for (let l = 0; l < 12; l++) E.blockPass(p, l); E.finalPass(p); }); res.layers = []; for (let l = 0; l < 13; l++) res.layers.push(far(new Float32Array(await E.read(E.X[l])), hid.subarray(l * 196 * W, (l + 1) * 196 * W)));
+const s = await E.sum(); res.pool = far(s.pool, J.pool); res.look = s.look.reduce((x, y) => x + y, 0); res.ids = []; res.text = []; res.where = []; res.match = [];
+for (const [i, x] of J.texts.entries()) { const ids = t.ids(x); res.ids.push(ids.every((v, k) => v === J.ids[i][k])); Q.words(await t.rows(ids, Q.floats)); pass((p) => { for (let l = 0; l < 12; l++) Q.blockPass(p, l); Q.finalPass(p); }); const m = await Q.meaning(); res.text.push(far(m, J.text[i])); res.where.push(far(s.where.map((w) => dot(w, m)), J.where[i])); res.match.push([+dot(s.pool, m).toFixed(5), +J.match[i].toFixed(5)]); }
+} catch (e) { res.fail = e.stack; } res.errs = errs; window.result = res; document.querySelector('#o').textContent = JSON.stringify(res, null, 1);
+</script>

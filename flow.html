@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow matching</title>
+<meta name="description" content="A flow matching network running live on your GPU: 16 384 dots of noise find their way into a picture.">
+<meta name="theme-color" content="#060708">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=28">
+</head>
+<body class="loading flow">
+<canvas id="gl" tabindex="0" aria-label="3D view. Point at the dots to follow them, drag to turn, right-drag to move, scroll to zoom."></canvas>
+<div id="labels"></div>
+<div id="load" role="status"><span id="msg">Loading the network</span></div>
+<nav id="pages" aria-label="Models"></nav>
+
+<header>
+  <h1>Flow <em>matching</em></h1>
+  <p id="about">16 384 dots start as pure noise, in position and colour. One network tells every dot which way to move, again and again, until the noise has become a picture. Each thread is the way one dot travelled.</p>
+</header>
+
+<section id="left">
+  <div id="pick" hidden><b></b><p></p><canvas id="brain"></canvas><div class="chips" id="acts"></div></div>
+  <div id="time"><div class="now"><b id="stage"></b><span id="what"></span></div><input type="range" id="when" min="0" max="1000" value="0" aria-label="From noise to picture"><button id="play" type="button">Play</button></div>
+  <div><span class="lab">Camera <small>drag turns · right-drag moves · scroll zooms · double-click flies there · WASD + QE</small></span><div class="chips" id="cams"></div></div>
+</section>
+
+<section id="dock">
+  <div id="card"><canvas id="view" width="640" height="640"></canvas><i id="ring"></i></div>
+  <div class="side">
+    <p id="hint">Point at the dots to see where they came from and where they go. Click to keep them.</p>
+    <div><span class="lab">Picture</span><div class="chips" id="src"></div></div>
+    <div class="part"><span class="lab">Steps <small>how often the network is asked</small></span><div class="chips tight" id="steps"></div></div>
+    <div class="sliders"><label>Circle <input type="range" id="size" min="3" max="100" value="22"></label><label>Threads <input type="range" id="threads" min="0" max="100" value="40"></label></div>
+    <div class="chips" id="run"></div>
+  </div>
+</section>
+<footer>Own network, 700 000 weights, after Lipman et al. 2022 · photos: NASA and Smart-Checkout · <a href="https://github.com/Leonhest/inside-models">Code and licences</a></footer>
+<script type="importmap">{ "imports": { "three": "./js/three.module.js" } }</script>
+<script type="module" src="js/flowpage.js?v=17"></script>
+</body>
+</html>
