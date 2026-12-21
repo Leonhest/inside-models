@@ -2,10 +2,10 @@
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=18';
 import { own } from './own.js';
 import { wake } from './rest.js?v=1';
-import { createNetwork } from './network.js?v=22';
-import { createNets } from './nets.js?v=18';
-import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=3';
-import { createTabs, keys } from './tabs.js?v=6';
+import { createNetwork } from './network.js?v=25';
+import { createNets } from './nets.js?v=21';
+import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=4';
+import { createTabs, keys } from './tabs.js?v=8';
 nav(); const device = await card((a) => { if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createNetwork(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 

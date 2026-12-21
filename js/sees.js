@@ -1,5 +1,5 @@
 // Draws Qwen at work: the photo, 12 walls of patches, each with its neurons, then two walls per language layer: what it looked at or remembered, and its neurons.
-import { EYE, TEXT, SEE, NEURONS, CELLS, isLook } from './vlm.js?v=7';
+import { EYE, TEXT, SEE, NEURONS, CELLS, isLook } from './vlm.js?v=8';
 export const SIZE = 2.6, WALLS = [{ kind: 0, x: 0, n: 1 }]; for (let i = 0; i < EYE; i++) WALLS.push({ kind: 1, layer: i, x: 1 + i * .5, n: 784, side: -1 });
 export const EYEN = 3072, WORDY = TEXT * NEURONS + 6 * SEE + 18 * CELLS.memo, LOOKS = WORDY + EYE * EYEN, BYTES = LOOKS + EYE * 784; for (let i = 0; i < EYE; i++) WALLS.push({ kind: 5, layer: i, x: 1.25 + i * .5, n: EYEN, at: WORDY + i * EYEN, side: 1 }); { let at = TEXT * NEURONS; for (let l = 0; l < TEXT; l++) { const x = 7.3 + l * .54, look = isLook(l), n = look ? SEE : CELLS.memo; WALLS.push({ kind: look ? 3 : 4, layer: l, x, n, at, side: -1 }, { kind: 2, layer: l, x: x + .24, n: NEURONS, at: l * NEURONS, side: 1 }); at += n; } } for (const w of WALLS) Object.assign(w, { a: 1, z: 0, t: 0, home: w.x });
 const CODE = `struct V { m: mat4x4<f32>, hit: vec4<f32> }; struct Wall { x: f32, z: f32, a: f32, t: f32, kind: u32, at: u32, col: u32, p1: u32 };

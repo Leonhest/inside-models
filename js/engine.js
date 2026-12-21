@@ -175,6 +175,6 @@ export async function createEngine(device, base = 'assets/live/', progress = () 
     // the untouched run is kept, to compare with
     keep(enc) { same.old.forEach((b, l) => enc.copyBufferToBuffer(X[l + 1], 0, b, 0, b.size)); }, driftPass(pass) { run(pass, same.list); }, async drift() { return new Float32Array(await this.read(same.out)); },
     finalPass(pass) { run(pass, [finStep]); },
-    async read(b, bytes = b.size) { const r = device.createBuffer({ size: bytes, usage: U.MAP_READ | U.COPY_DST }), e = device.createCommandEncoder(); e.copyBufferToBuffer(b, 0, r, 0, bytes); device.queue.submit([e.finish()]); await r.mapAsync(GPUMapMode.READ); const d = r.getMappedRange().slice(0); r.destroy(); return d; },
+    async read(b, bytes = b.size, from = 0) { const r = device.createBuffer({ size: bytes, usage: U.MAP_READ | U.COPY_DST }), e = device.createCommandEncoder(); e.copyBufferToBuffer(b, from, r, 0, bytes); device.queue.submit([e.finish()]); await r.mapAsync(GPUMapMode.READ); const d = r.getMappedRange().slice(0); r.destroy(); return d; },
   };
 }

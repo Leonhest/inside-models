@@ -109,6 +109,14 @@ Check: `.venv/bin/python tools/vlm_inside.py` writes reference numbers from PyTo
 
 Nearest crop is the same product: Qwen 64 of 64, DINOv3 61, SigLIP 2 60. A word fits a piece of the photo by how much closer it is than plain words such as "an object".
 
+### Without the download
+
+`search.html`, `siglip.html`, `ijepa.html`, `video.html` and `sees.html` open on a saved run of the model: the ready photos (one view of each product), clips, words and settings, a few MB at a time. `?live` loads the real model, for your own photos, videos, words and questions, and for covering, switching off and connections.
+
+What is kept is the level each dot is drawn with, in 64 steps, for every patch you can point at. `js/saved.js` reads a saved run into the same 3D view, `js/savedmodels.js` gives each one the calls its page makes to the real engine, `js/savedqwen.js` is Qwen's. For a clip, where a patch looks is kept within its own moment (22 steps) and fetched when you point at one; for another moment you see the average.
+
+To make them again: `python3 tools/saved_keep.py`, then open `/tools/saved_make.html?page=search` (or `siglip`, `ijepa`, `video`, `sees`) and wait for DONE. It drives the real page, so it needs nothing changed when a page gets a new photo or word.
+
 ## I-JEPA
 
 `ijepa.html` (`js/ijepapage.js`, `js/ijepa.js` is the model): I-JEPA ViT-H/14 trained on ImageNet-22K, 16 x 16 patches of 14 px, with its guesser, 8 bits a number (670 MB in `assets/ijepa`). Only visible patches go through the eyes; the guesser fills in the rest, and each guess is painted with the four visible patches most like it.
