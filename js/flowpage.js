@@ -12,7 +12,7 @@ function choose(c) {      // light every dot inside the circle, and remember the
   const n = f.light((i) => { f.where(i, time, p); const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2; if (d < best && d < r) { best = d; dot = i; } return d < r; }); stale = true; $('#pick').hidden = !pin || dot < 0; held = n;
 }
 let held = 0; const point = (c) => { spot = c; if (!pin) choose(c); };
-const keep = () => { if (pin) { pin = null; choose(spot); } else if (spot && (f.any || !f.known)) { pin = spot; $('#pick').hidden = dot < 0; } tools(); };
+const keep = () => { if (pin) { pin = null; choose(spot); } else if (spot && (f.any || !f.known)) { pin = spot; $('#pick').hidden = dot < 0; } stale = true; tools(); };
 const el = $('#card'), flat = (e) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width * 2 - 1) * VIEW, (1 - (e.clientY - r.top) / r.height * 2) * VIEW]; };
 el.addEventListener('pointermove', (e) => { onCard = true; point(flat(e)); }); el.addEventListener('pointerleave', () => { onCard = false; point(null); }); el.addEventListener('click', (e) => { point(flat(e)); keep(); });
 
