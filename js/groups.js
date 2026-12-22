@@ -1,5 +1,6 @@
 // The grouping view, for any model. 16 384 dots = the 128 x 128 patches of a 2048 px photo; places, colours and likeness come
 // from the model's features after each block, worked out beforehand (see tools/) or live (livegroups.js, with fewer patches).
+import { dated } from './dated.js?v=1';
 const MOST = 16384, SP = 0.034 * 128, SC = 2.75;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 export function createGroups(device, format) {
@@ -19,7 +20,7 @@ struct O { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location
 
   const sets = {}, delay = Float32Array.from({ length: MOST }, (_, i) => ((i * 0.61803398875) % 1) * 0.45);
   async function load(name) {     // name: a folder in assets/
-    if (sets[name]) return sets[name]; const N = MOST, get = async (f) => { const r = await fetch(`assets/${name}/${f}`); if (!r.ok) throw new Error(f); return r; };
+    if (sets[name]) return sets[name]; const N = MOST, get = async (f) => { const r = await fetch(dated(`assets/${name}/${f}`)); if (!r.ok) throw new Error(f); return r; };
     const [pos, col, meta] = await Promise.all([get('pos.bin').then((r) => r.arrayBuffer()), get('col.bin').then((r) => r.arrayBuffer()), get('meta.json').then((r) => r.json())]), blocks = meta.blocks ?? 12, feats = new Array(blocks + 1), set = sets[name] = build({ G: 128, pos: new Int16Array(pos), unit: 3 / 32767, col: new Uint8Array(col), meta, feats });
     (async () => { for (let l = blocks; l >= 0; l--) { feats[l] = new Int8Array(await (await get(`f${String(l).padStart(2, '0')}.bin`)).arrayBuffer()); g.want = null; } })().catch((e) => console.error(e));
     return set;

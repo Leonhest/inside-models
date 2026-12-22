@@ -2,7 +2,7 @@
 // 201 tokens) and the two halves of SigLIP 2, one for pictures (196 tokens) and one for words (64).
 // Block l reads X[l] and writes X[l+1], so blocks can run one at a time and a picture
 // travels through the network as a wave.
-import { file, files as getAll, unpack } from './files.js?v=2';
+import { file, files as getAll, unpack } from './files.js?v=3';
 export const T = 201, W = 768, M = 3072, HEADS = 12, BLOCKS = 12, PATCHES = 196;
 // T tokens, PRE of them before the patches, R rows (a multiple of 4), P of them drawn on a grid G wide
 export const KINDS = {

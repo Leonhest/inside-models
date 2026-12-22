@@ -1,5 +1,5 @@
 // AlexNet on WebGPU, written out by hand. Five blocks of filters, then three where every number sees the whole photo. Every block's output stays on the graphics card and is drawn from there.
-import { numbers } from './files.js?v=2';
+import { numbers } from './files.js?v=3';
 export const BLOCKS = [[64, 55, 8, 8, 3, 0], [192, 27, 16, 12, 4, 0], [384, 13, 24, 16, 4.4, 1], [256, 13, 16, 16, 3.8, 1], [256, 13, 16, 16, 3.8, 1], [4096, 1, 64, 64, 4.2, 2], [4096, 1, 64, 64, 4.2, 2], [1000, 1, 40, 25, 4.4, 3]].map(([ch, side, cols, rows, size, st], i) => ({ ch, side, cols, rows, size, st, x: 4 + i * 1.95 + (i > 4 ? .5 : 0) + (i > 6 ? .4 : 0) }));       // features, side, tiles across and down, width, colour
 export const LAST = BLOCKS.length - 1, FILTERS = { x: 2, size: 2.6, cell: 13 };
 const CONV = `struct P { iw: u32, ow: u32, ib: u32, ob: u32, k: u32, stride: u32, pad: i32, relu: u32, gain: f32, skip: f32, a: f32, b: f32 };

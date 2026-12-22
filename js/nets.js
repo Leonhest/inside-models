@@ -1,6 +1,6 @@
 // One or more networks above each other, the same on every page. Point at a dot: the photo shows where it fires or looks. Click: it stays.
 import { $, button, press, count, stage } from './stage.js?v=30';
-import { HI, WI } from './network.js?v=33';
+import { HI, WI } from './network.js?v=34';
 import { createCuts } from './cuts.js?v=22';
 import { cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';

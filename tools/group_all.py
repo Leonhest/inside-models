@@ -2,13 +2,14 @@
 
 usage: GPU=1 python tools/group_all.py features MODEL...     photo -> the numbers of 128 x 128 patches after every block, cut to their 64 strongest directions
        python tools/group_all.py layout                       -> assets/group/MODEL/PHOTO/{pos,col,fNN}.bin, meta.json
+PHOTOS=groceries does one photo only. A folder that has its meta.json is left as it is, so remove that first to make it again.
 Space photos go through whole at 2048 px. The 64 groceries go through one by one at 256 px.
 """
 import glob, json, os, sys, time
 for v in ("OMP_NUM_THREADS", "NUMBA_NUM_THREADS", "OPENBLAS_NUM_THREADS"): os.environ.setdefault(v, "1") if sys.argv[1] == "layout" else None
 import numpy as np
 from PIL import Image
-PHOTOS = ["moon", "spacewalk", "earth", "groceries"]; TMP = ".local/group/"; OUT = "assets/group/"; os.makedirs(TMP, exist_ok=True)
+PHOTOS = os.environ.get("PHOTOS", "moon,spacewalk,earth,groceries").split(","); TMP = ".local/group/"; OUT = "assets/group/"; os.makedirs(TMP, exist_ok=True)
 shelf = lambda: np.array(json.load(open("assets/sig/shelf.json"))["label"])
 
 def features(names):
@@ -49,12 +50,13 @@ def features(names):
                 for y in m.convs(x): yield (F.adaptive_avg_pool2d(y, g) if y.shape[-1] > g else F.interpolate(y, size=(g, g), mode="bilinear")).flatten(2).transpose(1, 2)
             return run
         if name == "resnet":
-            from torchvision.models import resnet50; m = resnet50(); m.load_state_dict(torch.load(".local/resnet/resnet50-0676ba61.pth", weights_only=True)); m.eval().to(dev)
+            f = np.fromfile("assets/resnet/model.bin", "<f2").astype(np.float32); L = {}; at = 0       # the page's own weights
+            for n, o, i, k, st in json.load(open("assets/resnet/meta.json"))["layers"]: w = torch.tensor(f[at:at + o * i * k * k].reshape(o, i, k, k), device=dev); at += o * i * k * k; L[n] = (w, torch.tensor(f[at:at + o], device=dev), st, k // 2); at += o
+            c = lambda n, x: F.conv2d(x, L[n][0], L[n][1], stride=L[n][2], padding=L[n][3])
             def run(a):
                 g = a.shape[1] // 16; to = lambda y: (F.adaptive_avg_pool2d(y, g) if y.shape[-1] > g else F.interpolate(y, size=(g, g), mode="bilinear") if y.shape[-1] < g else y).flatten(2).transpose(1, 2)
-                x = m.maxpool(m.relu(m.bn1(m.conv1(norm(a, *IM))))); yield to(x)
-                for st in (m.layer1, m.layer2, m.layer3, m.layer4):
-                    for b in st: x = b(x); yield to(x)
+                x = F.max_pool2d(F.relu(c("stem", norm(a, *IM))), 3, 2, 1); yield to(x)
+                for b in range(16): x = F.relu(c(f"{b}.3", F.relu(c(f"{b}.2", F.relu(c(f"{b}.1", x))))) + (c(f"{b}.s", x) if f"{b}.s" in L else x)); yield to(x)
             return run
     lab = shelf(); same = lab[:, None] == lab[None]; off = ~np.eye(64, dtype=bool)
     for name in names:

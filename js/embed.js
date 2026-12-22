@@ -1,6 +1,6 @@
 // Qwen3-VL-Embedding 2B written directly for WebGPU. Two parts: eyes (24 blocks on 28 x 28 patches) and a reader (28 blocks), 8 bits a number.
 // The reader runs twice, once on the photo and once on your words, and the last thing it says each time is one point in the same space of 2048 numbers.
-import { file, files as getAll } from './files.js?v=2';
+import { file, files as getAll } from './files.js?v=3';
 export const SIDE = 448, KINDS2 = {
   eyes: { T: 196, PRE: 0, P: 196, G: 14, HEADS: 16, M: 4096, BLOCKS: 24, W: 2048, mean: 1 },
   photo: { T: 224, PRE: 15, P: 196, G: 14, HEADS: 16, M: 6144, BLOCKS: 28, W: 2048, abs: 1 },

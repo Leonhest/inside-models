@@ -2,13 +2,13 @@
 import { $, button, press, choice, stop, nav, card } from './stage.js?v=30';
 import { own as mine } from './own.js';
 import { wake } from './rest.js?v=1';
-import { createNetwork } from './network.js?v=33';
-import { createNets } from './nets.js?v=42';
-import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=18';
-import { createLiveGroups } from './livegroups.js?v=22';
-import { createTabs, keys } from './tabs.js?v=26';
-import { expose } from './saved.js?v=16';
-import { savedDino } from './savedmodels.js?v=20';
+import { createNetwork } from './network.js?v=34';
+import { createNets } from './nets.js?v=43';
+import { createPhoto, belongs, flat, SHOW, HINT } from './photo.js?v=19';
+import { createLiveGroups } from './livegroups.js?v=23';
+import { createTabs, keys } from './tabs.js?v=27';
+import { expose } from './saved.js?v=17';
+import { savedDino } from './savedmodels.js?v=21';
 // a graphics card without 16-bit numbers cannot run it: then the page shows a saved run. ?saved shows it anywhere
 let saved = new URLSearchParams(location.search).has('saved'); nav(); const device = await card((a) => { saved ||= !a.features.has('shader-f16'); if (saved) $('#msg').textContent = 'Loading'; return saved ? {} : { requiredFeatures: ['shader-f16'] }; }), own = saved ? null : mine, format = navigator.gpu.getPreferredCanvasFormat();
 const bar = (v) => $('#bar').style.setProperty('--p', `${v * 100}%`); let net; try { net = await createNetwork(device, format, bar, 'dino', 'assets/live/', saved ? savedDino(device) : null); } catch (e) { console.error(e); stop('The model could not be loaded.'); }

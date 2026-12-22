@@ -1,7 +1,7 @@
 // V-JEPA 2 (ViT-L) written directly for WebGPU, 8 bits a number. Three parts: watch (24 blocks, sees 16 pictures at once as 8 moments of 16 x 16 patches),
 // guess (12 blocks, fills in what was hidden) and decide (3 blocks and one last look, names the action). A clip is heavy, so every block is cut in small parts.
-import { files as getAll } from './files.js?v=2';
-import { LIN8, NORM } from './embed.js?v=8';
+import { files as getAll } from './files.js?v=3';
+import { LIN8, NORM } from './embed.js?v=9';
 export const N = 2048, MOMENTS = 8, GRID = 16, CELLS = 256, SIZE = 256, FRAMES = 16;
 export const KINDS3 = { watch: { T: N, PRE: 0, P: CELLS, G: GRID, HEADS: 16, M: 4096, BLOCKS: 24, W: 1024, HV: 16, time: 1, mean: 1 }, guess: { T: N, PRE: 0, P: CELLS, G: GRID, HEADS: 12, M: 1536, BLOCKS: 12, W: 1024, HV: 8, time: 1, mean: 1 }, decide: { T: N, PRE: 0, P: CELLS, G: GRID, HEADS: 16, M: 4096, BLOCKS: 3, W: 1024, HV: 16, time: 1, mean: 1 } };
 const B = (n, kind, t = 'vec4<f32>') => `@group(0) @binding(${n}) var<storage, ${kind}> `, RO = 'read', RW = 'read_write', U = `struct Run { rows: u32, off: u32 }; @group(1) @binding(0) var<uniform> u: Run;\n`, SIZES = `override H: u32; override V: u32;\n`;

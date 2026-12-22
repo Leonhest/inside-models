@@ -1,6 +1,6 @@
 // Qwen3.5-0.8B written directly for WebGPU: 12 vision blocks on 28 x 28 patches, 24 language layers, 8-bit weights.
 // Six language layers look back at everything (attention); the other 18 keep a running memory of 16 sheets, 128 x 128 numbers each.
-import { files as getAll } from './files.js?v=2';
+import { files as getAll } from './files.js?v=3';
 export const EYE = 12, TEXT = 24, SEE = 196, MAX = 384, NEURONS = 3584, WORDS = 248320, IMAGE = 248056; export const isLook = (l) => l % 4 === 3;
 export const CELLS = { look: SEE, memo: 4096 };                      // what one word leaves per layer, besides its neurons
 const P = 784, W = 768, D = 1024, B = (n, kind, t = 'vec4<f32>') => `@group(0) @binding(${n}) var<storage, ${kind}> `, RO = 'read', RW = 'read_write';

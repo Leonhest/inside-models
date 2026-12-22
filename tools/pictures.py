@@ -1,7 +1,7 @@
 """The small pictures the two own networks learn: .local/nca/*.png (80 x 80, see-through) and .local/flow/*.png (640 x 640, see-through). Earth and astronaut for the cells were made once and are kept."""
 import json, numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
-S = 640; tiles = json.load(open(".local/groceries/tiles.json"))["tiles"]; crop = lambda i: Image.open(tiles[i][1]).convert("RGB")
+S = 640; tiles = json.load(open(".local/flow/tiles.json"))["tiles"]; crop = lambda i: Image.open(tiles[i][1]).convert("RGB")
 # the cells: one washing powder box, cut out along its edges (points measured on the crop scaled to 490)
 q = crop(4); k = 490 / max(q.size); P = [(113, 13), (476, 92), (470, 150), (390, 418), (10, 294), (4, 256)]; m = Image.new("L", (q.width * 4, q.height * 4)); ImageDraw.Draw(m).polygon([(x / k * 4, y / k * 4) for x, y in P], fill=255); m = m.resize(q.size, Image.BOX)
 a = np.dstack([np.asarray(ImageEnhance.Color(q).enhance(1.25)), np.asarray(m)]).astype(float); ys, xs = np.where(a[..., 3] > 0); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a[..., :3] *= a[..., 3:] / 255; h, w = a.shape[:2]; s = 60 / max(h, w); z = np.stack([np.asarray(Image.fromarray(a[..., c].astype(np.float32)).resize((round(w * s), round(h * s)), Image.BOX)) for c in range(4)], 2); z[..., :3] = np.where(z[..., 3:] > 0, z[..., :3] * 255 / np.maximum(z[..., 3:], 1), 0)

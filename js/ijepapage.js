@@ -1,13 +1,13 @@
 // I-JEPA: one part looks at the photo, one guesses what the hidden patches would look like to the first.
 import { $, press, choice, stop, nav, card } from './stage.js?v=30';
 import { wake, still } from './rest.js?v=1';
-import { createIJepa, N as ALL, GRID, SIDE, WIDE } from './ijepa.js?v=4';
-import { createNetwork } from './network.js?v=33';
-import { createNets } from './nets.js?v=42';
-import { createPhoto, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=18';
-import { createTabs, keys } from './tabs.js?v=26';
-import { live, offer, expose } from './saved.js?v=16';
-import { savedIJepa } from './savedmodels.js?v=20';
+import { createIJepa, N as ALL, GRID, SIDE, WIDE } from './ijepa.js?v=5';
+import { createNetwork } from './network.js?v=34';
+import { createNets } from './nets.js?v=43';
+import { createPhoto, flat, clamp, SHOW, HINT, START, image } from './photo.js?v=19';
+import { createTabs, keys } from './tabs.js?v=27';
+import { live, offer, expose } from './saved.js?v=17';
+import { savedIJepa } from './savedmodels.js?v=21';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card((a) => { if (!live) return {}; if (!a.features.has('shader-f16')) stop('This graphics card cannot run the model here.'); return { requiredFeatures: ['shader-f16'] }; }), format = navigator.gpu.getPreferredCanvasFormat();
 let V, nets; try { V = !live ? await savedIJepa(device) : await createIJepa(device, undefined, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); nets = []; for (const k of ['eyes', 'guess']) nets.push(await createNetwork(device, format, null, k, 'assets/ijepa/', V[k])); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const [eyes, guess] = nets;

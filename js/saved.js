@@ -1,6 +1,6 @@
 // A saved run of a large model: what every dot showed for the ready photos and words, so the page works without downloading the model.
 // Made by tools/saved_make.html. An engine here has the same shape as the real one, but it only hands out what was saved: js/network.js reads levels instead of raw numbers.
-import { file } from './files.js?v=2';
+import { file } from './files.js?v=3';
 import { $, button } from './stage.js?v=30';
 export const live = new URLSearchParams(location.search).has('live');
 // the way over to the real model, with its size on it

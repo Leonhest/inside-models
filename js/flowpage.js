@@ -1,5 +1,5 @@
 import { $, button, press, choice, count, stop, nav, card, stage } from './stage.js?v=30';
-import { createFlow, N, LONG, WID } from './flow.js?v=6';
+import { createFlow, N, LONG, WID } from './flow.js?v=7';
 nav(); const device = await card(), format = navigator.gpu.getPreferredCanvasFormat(); let f; try { f = await createFlow(device, format); } catch (e) { console.error(e); stop('The network could not be loaded.'); }
 const KINDS = [[0, 'Earth'], [1, 'Spacewalk'], [2, 'Moon'], [3, 'Groceries']], VIEW = 2.6; let time = 0, playing = true, spot = null, pin = null, dot = -1, onCard = false, stale = true;
 const poses = (s) => { const k = s.wide(), x = time * LONG; return { angle: { x: 5.1, y: -.75, z: 0, yaw: .62, pitch: .16, dist: 19.5 * k }, front: { x, y: -.4, z: 0, yaw: Math.PI / 2, pitch: 0, dist: 12 * k }, side: { x: 5, y: -.5, z: 0, yaw: 0, pitch: 0, dist: 18 * k }, top: { x: 5, y: 0, z: .6, yaw: 0, pitch: 1.5, dist: 18 * k } }; };

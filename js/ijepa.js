@@ -1,7 +1,7 @@
 // I-JEPA (ViT-H/14) written directly for WebGPU, 8 bits a number. Two parts: eyes (32 blocks on 16 x 16 patches, only the visible ones) and guess (12 blocks, fills in what was hidden).
-import { files as getAll } from './files.js?v=2';
-import { LIN8, NORM } from './embed.js?v=8';
-import { lookOf, KEEP, BLANK } from './video.js?v=6';
+import { files as getAll } from './files.js?v=3';
+import { LIN8, NORM } from './embed.js?v=9';
+import { lookOf, KEEP, BLANK } from './video.js?v=7';
 export const N = 256, GRID = 16, SIDE = 224, WIDE = 1280, KINDS4 = { eyes: { T: N, PRE: 0, P: N, G: GRID, HEADS: 16, M: 5120, BLOCKS: 32, W: WIDE, HV: 20, time: 1, mean: 1 }, guess: { T: N, PRE: 0, P: N, G: GRID, HEADS: 16, M: 1536, BLOCKS: 12, W: WIDE, HV: 6, time: 1, mean: 1 } };
 const LOOK = lookOf(N, 20), PE = 608, MOST = 2;           // MOST: billions of multiplications in one go, so the screen never waits long
 export async function createIJepa(device, base = 'assets/ijepa/', progress = () => {}) {

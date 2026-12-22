@@ -1,6 +1,6 @@
 // The network view. Every dot is one attention value or one neuron, read straight from the running model on the GPU.
-import { file, piece } from './files.js?v=2';
-import { createEngine, KINDS, O } from './engine.js?v=11';
+import { file, piece } from './files.js?v=3';
+import { createEngine, KINDS, O } from './engine.js?v=12';
 import { DOT } from './dots.js?v=1';
 export const HI = 3, WI = 4, GAP = 0.62;
 export const xA = (l) => 2.1 + l * 1.5, xN = (l) => xA(l) + GAP, XEND = xN(11) + 1.7;

@@ -2,9 +2,9 @@
 import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=30';
 import { cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
-import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=6';
-import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=18';
-import { createTabs, keys } from './tabs.js?v=26';
+import { createAlexnet, BLOCKS, LAST, FILTERS } from './alexnet.js?v=7';
+import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=19';
+import { createTabs, keys } from './tabs.js?v=27';
 nav(); const device = await card((a) => ({ requiredLimits: { maxStorageBufferBindingSize: Math.min(a.limits.maxStorageBufferBindingSize, 2 ** 28), maxBufferSize: Math.min(a.limits.maxBufferSize, 2 ** 28), maxComputeWorkgroupsPerDimension: 65535 } })), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createAlexnet(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const solo = new Set(), G = 13;

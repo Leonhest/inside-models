@@ -1,5 +1,5 @@
 // Draws Qwen at work: the photo, 12 walls of patches, each with its neurons, then two walls per language layer: what it looked at or remembered, and its neurons. A wall of attention shows each head on its own: where it looks.
-import { EYE, TEXT, SEE, NEURONS, CELLS, isLook } from './vlm.js?v=12';
+import { EYE, TEXT, SEE, NEURONS, CELLS, isLook } from './vlm.js?v=13';
 import { DOT } from './dots.js?v=1';
 export const SIZE = 2.6, WALLS = [{ kind: 0, x: 0, n: 1 }]; for (let i = 0; i < EYE; i++) WALLS.push({ kind: 1, layer: i, x: 1 + i * .5, n: 784, side: -1 });
 export const EYEN = 3072, WORDY = TEXT * NEURONS + 6 * SEE + 18 * CELLS.memo, LOOKS = WORDY + EYE * EYEN, HEADAT = LOOKS + EYE * 12 * 784, BYTES = HEADAT + 6 * 8 * SEE; for (let i = 0; i < EYE; i++) WALLS.push({ kind: 5, layer: i, x: 1.25 + i * .5, n: EYEN, at: WORDY + i * EYEN, side: 1 }); { let at = TEXT * NEURONS; for (let l = 0; l < TEXT; l++) { const x = 7.3 + l * .54, look = isLook(l), n = look ? SEE : CELLS.memo; WALLS.push({ kind: look ? 3 : 4, layer: l, x, n, at, side: -1 }, { kind: 2, layer: l, x: x + .24, n: NEURONS, at: l * NEURONS, side: 1 }); at += n; } } for (const w of WALLS) Object.assign(w, { a: 1, z: 0, t: 0, home: w.x }, w.kind === 1 && { at: LOOKS + w.layer * 12 * 784, n: 12 * 784 }, w.kind === 3 && { at: HEADAT + (w.layer >> 2) * 8 * SEE, n: 8 * SEE });

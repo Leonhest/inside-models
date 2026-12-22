@@ -1,9 +1,9 @@
 // The saved runs, each with the calls its page makes to the real engine (js/embed.js, js/engine.js, js/ijepa.js, js/video.js). See js/saved.js
-import { KINDS as KINDS1 } from './engine.js?v=11';
-import { KINDS2 } from './embed.js?v=8';
-import { KINDS3, N as CLIP, CELLS, MOMENTS } from './video.js?v=6';
-import { KINDS4, WIDE, N as ALL } from './ijepa.js?v=4';
-import { savedNet, early, take, pour, rowsOf, halves } from './saved.js?v=16';
+import { KINDS as KINDS1 } from './engine.js?v=12';
+import { KINDS2 } from './embed.js?v=9';
+import { KINDS3, N as CLIP, CELLS, MOMENTS } from './video.js?v=7';
+import { KINDS4, WIDE, N as ALL } from './ijepa.js?v=5';
+import { savedNet, early, take, pour, rowsOf, halves } from './saved.js?v=17';
 const json = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
 
 export async function savedSearch(device) {

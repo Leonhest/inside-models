@@ -1,5 +1,5 @@
 // ResNet-50 on WebGPU, written out by hand. Every block's output stays on the graphics card and is drawn from there, one small picture per channel.
-import { numbers } from './files.js?v=2';
+import { numbers } from './files.js?v=3';
 export const STAGES = [[3, 256, 56, 16, 16], [4, 512, 28, 23, 23], [6, 1024, 14, 32, 32], [3, 2048, 7, 46, 45]];      // blocks, channels, side, tiles across, tiles down
 export const BLOCKS = STAGES.flatMap(([n, ch, side, cols, rows], st) => Array.from({ length: n }, () => ({ st, ch, side, cols, rows, size: [4.6, 4.2, 3.8, 3.4][st] }))); { let x = 1.9; BLOCKS.forEach((b, i) => { if (i && b.st !== BLOCKS[i - 1].st) x += .55; b.x = x; x += .92; }); }
 export const END = BLOCKS[15].x + 1.5;

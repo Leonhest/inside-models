@@ -1,7 +1,7 @@
 """The same 64 grocery crops in the same places as assets/groceries/photo.jpg, but 512 px each, for the photo box."""
 import json, numpy as np
 from PIL import Image
-PICK = json.load(open("tools/groceries.json")); cand = json.load(open(".local/candidates.json")); files = [(k, cand[n][i]) for k, n in enumerate(PICK) for i in PICK[n]]
+PICK = json.load(open("internal/tools/groceries.json")); cand = json.load(open(".local/candidates.json")); files = [(k, cand[n][i]) for k, n in enumerate(PICK) for i in PICK[n]]
 old = Image.open("assets/groceries/photo.jpg").convert("RGB"); lab = json.load(open("assets/sig/shelf.json"))["label"]; small = lambda im: np.asarray(im.resize((32, 32), Image.BOX)).astype(float)
 def fit(f, S): q = Image.open(f).convert("RGB"); r = S / max(q.size); q = q.resize((max(1, round(q.width * r)), max(1, round(q.height * r))), Image.LANCZOS); c = Image.new("RGB", (S, S)); c.paste(q, (0, 0)); return c, Image.open(f).size
 all_ = [(k, *fit(f, 512)) for k, f in files]; out = Image.new("RGB", (4096, 4096)); worst = 0; used = set()

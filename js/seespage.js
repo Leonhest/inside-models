@@ -2,14 +2,14 @@
 import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=30';
 import { cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
-import { piece } from './files.js?v=2';
-import { createVLM, EYE, TEXT, SEE, NEURONS, CELLS, IMAGE, isLook } from './vlm.js?v=12';
+import { piece } from './files.js?v=3';
+import { createVLM, EYE, TEXT, SEE, NEURONS, CELLS, IMAGE, isLook } from './vlm.js?v=13';
 import { createWords } from './words.js?v=1';
-import { createView, WALLS, SIZE, BYTES, EYEN, WORDY, LOOKS, HEADAT, headSpot } from './sees.js?v=21';
-import { createPhoto, belongs, flat, clamp, HINT, START, image } from './photo.js?v=18';
-import { createTabs, keys } from './tabs.js?v=26';
-import { live, offer, expose } from './saved.js?v=16';
-import { savedQwen } from './savedqwen.js?v=26';
+import { createView, WALLS, SIZE, BYTES, EYEN, WORDY, LOOKS, HEADAT, headSpot } from './sees.js?v=22';
+import { createPhoto, belongs, flat, clamp, HINT, START, image } from './photo.js?v=19';
+import { createTabs, keys } from './tabs.js?v=27';
+import { live, offer, expose } from './saved.js?v=17';
+import { savedQwen } from './savedqwen.js?v=27';
 if (!live) $('#msg').textContent = 'Loading'; nav(); const device = await card(), format = navigator.gpu.getPreferredCanvasFormat(); let net, words, view;
 try { if (!live) { net = savedQwen(device); words = { one: (w) => w }; } else [net, words] = await Promise.all([createVLM(device, 'assets/vlm/', (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)), createWords()]); view = await createView(device, format); if (live) net.allow(words.plain()); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 if (new URLSearchParams(location.search).has('test')) { window.result = await net.test(); console.log('against PyTorch', JSON.stringify(window.result)); }

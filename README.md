@@ -116,9 +116,10 @@ Check: `.venv/bin/python tools/vlm_inside.py` writes reference numbers from PyTo
 
     .venv/bin/python tools/emb_export.py
     GPU=1 python tools/emb_map.py            # on a CUDA machine: neuron maps and the vectors of the 67 photos
+    .venv/bin/python tools/emb_vec.py        # only the 64 groceries again, without a CUDA machine
     .venv/bin/python tools/emb_shelf.py      # where the photos lie on the map
 
-Nearest crop is the same product: Qwen 64 of 64, DINOv3 61, SigLIP 2 60. A word fits a piece of the photo by how much closer it is than plain words such as "an object".
+Nearest crop is the same product: Qwen 63 of 64, DINOv3 61, SigLIP 2 63. A word fits a piece of the photo by how much closer it is than plain words such as "an object".
 
 ### Without the download
 
@@ -136,7 +137,7 @@ To make them again: `python3 tools/saved_keep.py`, then open `/tools/saved_make.
 
 Model: Meta's `IN22K-vit.h.14-900e.pth.tar`, CC BY-NC 4.0: **not for commercial use**. The versions on Hugging Face lack the guesser, so `tools/ijepa_fetch.py` takes the two parts out of Meta's 10 GB file (2.6 GB, in `.local/ijepa/`). `tools/ijepa.py export` compresses it, `tools/ijepa.py map` makes the neuron maps (heavy, on a GPU), `tools/ijepa_test.html` compares with PyTorch.
 
-Groceries uses the last block (28 of 64). After block 23 it is 59; probably the last blocks are shaped for the guesser.
+Groceries uses the last block (30 of 64). After block 17 it is 55; probably the last blocks are shaped for the guesser.
 
 ## V-JEPA 2
 

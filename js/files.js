@@ -1,6 +1,7 @@
 // Every large file goes through here: several at a time, asked for again when a download freezes, and straight from where the public site keeps its models.
+import { dated } from './dated.js?v=1';
 const STORE = 'https://inside-models.leon-hesthaug.workers.dev/', local = ['localhost', '127.0.0.1'].includes(location.hostname), QUIET = 6000, TRIES = 5, AT_ONCE = 6;
-const place = (url) => (!local && url.startsWith('assets/') && /\.bin($|\?)/.test(url) ? STORE + url : url);
+const place = (link, url = dated(link)) => (!local && url.startsWith('assets/') && /\.bin($|\?)/.test(url) ? STORE + url : url);
 async function once(url, seen) {
   const c = new AbortController(); let t; const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), QUIET); }; alive();
   try {

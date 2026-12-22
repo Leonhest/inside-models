@@ -2,9 +2,9 @@
 import { $, button, press, count, stop, nav, card, stage } from './stage.js?v=30';
 import { section, cross } from './switch.js?v=15';
 import { wake } from './rest.js?v=1';
-import { createResnet, BLOCKS } from './resnet.js?v=8';
-import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=18';
-import { createTabs, keys } from './tabs.js?v=26';
+import { createResnet, BLOCKS } from './resnet.js?v=9';
+import { createPhoto, belongs, flat, clamp, HINT } from './photo.js?v=19';
+import { createTabs, keys } from './tabs.js?v=27';
 nav(); const device = await card((a) => ({ requiredLimits: { maxStorageBufferBindingSize: Math.min(a.limits.maxStorageBufferBindingSize, 2 ** 28), maxComputeWorkgroupsPerDimension: 65535 } })), format = navigator.gpu.getPreferredCanvasFormat();
 let net; try { net = await createResnet(device, format, (v) => $('#bar').style.setProperty('--p', `${v * 100}%`)); } catch (e) { console.error(e); stop('The model could not be loaded.'); }
 const solo = new Set(), HEADS = ['Edges and colours', 'Textures and patterns', 'Parts of things', 'Whole things'];
